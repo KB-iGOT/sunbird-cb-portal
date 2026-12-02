@@ -36,7 +36,8 @@
   }
 
   <!-- Language Select -->
-  @if (item()?.type === 'langSelect' && rnc.section === 'language' && rnc.active && isMultiLangEnabled()) {
+  <!-- @if (item()?.type === 'langSelect' && rnc.section === 'language' &&
+  rnc.active && isMultiLangEnabled()) {
   <li class="langdiv flex items-center disabled-lang-select">
     <span class="mob-lang-img flex items-center mx-2 mt-[10px]" role="img" aria-label="Language" title="Language"
       [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
@@ -73,7 +74,10 @@
     </mat-form-field>
     }
   </li>
-  }
+
+  } -->
+
+
 
   <!-- Profile Widget -->
   @if (item()?.type === 'widgetButton' && rnc.section === 'profile' && rnc.active && item()?.forPreview) {
@@ -84,13 +88,55 @@
   }
   }
   }
+
+  @if (item()?.type === 'adikarmayogiLangSelect') {
+  <li class="adilangdiv flex items-center" [ngClass]="isTranslating ? ' disabled-lang-select':''">
+
+    <span class="mob-lang-img flex items-center mx-2 mt-[10px]" role="img" aria-label="Language" title="Language"
+      [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
+      [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'" [style.pointer-events]="'none'">
+    </span>
+
+    <mat-menu #language="matMenu" xPosition="before">
+      @for (lang of translationLanguages; track lang.code) {
+      <button mat-menu-item class="px-3" [disabled]="isTranslating" (click)="onLanguageChange(lang.code)">
+
+        <div class="language-options" [class.checkmark]="lang.code === adivaniCurrentLanguage"
+          [class.active]="lang.code === adivaniCurrentLanguage">
+          {{ lang.name }}
+        </div>
+
+      </button>
+      }
+    </mat-menu>
+
+    <mat-form-field class="custom-lang">
+      <span class="lang-img mr-1 mt-1" role="img" aria-label="Language" title="Language"
+        [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
+        [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'">
+      </span>
+
+      <mat-select panelClass="custom-langselect" [ngModel]="adivaniCurrentLanguage" [disabled]="isTranslating"
+        (ngModelChange)="onLanguageChange($event)" class="language-select">
+
+        @for (lang of translationLanguages; track lang.code) {
+        <mat-option [value]="lang.code" [class.checkmark]="lang.code === adivaniCurrentLanguage">
+          {{ lang.code.toUpperCase() }}
+        </mat-option>
+        }
+
+      </mat-select>
+    </mat-form-field>
+
+  </li>
+  }
+
   <!-- Karma Coin Wallet -->
   @if (item()?.type === 'walletButton' && showKarmaWallet()) {
   <li class="flex items-center">
-    <button type="button" class="karma-wallet-btn" matTooltipClass="right-nav-tooltip"
-      [matTooltip]="walletTooltip()" [attr.aria-label]="walletTooltip()" (click)="goToKarmaWallet()"
-      [matBadge]="karmaCoins() | number" matBadgePosition="below before" matBadgeSize="small"
-      matBadgeOverlap="true" [matBadgeHidden]="false">
+    <button type="button" class="karma-wallet-btn" matTooltipClass="right-nav-tooltip" [matTooltip]="walletTooltip()"
+      [attr.aria-label]="walletTooltip()" (click)="goToKarmaWallet()" [matBadge]="karmaCoins() | number"
+      matBadgePosition="below before" matBadgeSize="small" matBadgeOverlap="true" [matBadgeHidden]="false">
       <img class="karma-wallet-btn__icon" src="/assets/icons/karmawallet-v2/KarmaWallet_topnav.svg" alt=""
         aria-hidden="true" />
     </button>

@@ -73,6 +73,8 @@ const ACHIEVEMENT_SECTION_ID = 'achievement-section'
 // Breathing room left above the heading so it does not sit flush against the top edge
 const ACHIEVEMENT_SCROLL_GAP = 12
 
+
+
 @Component({
   selector: 'ws-root',
   templateUrl: './root.component.html',
@@ -136,6 +138,9 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
 
   independenceDayBanner: any
 
+  isTranslating = false;
+
+
   constructor(
     private router: Router,
     private route: ActivatedRoute,
@@ -164,7 +169,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     private readonly breakpointObserver: BreakpointObserver,
     private readonly enrollmentSummaryState: EnrollmentSummaryStateService,
     private formConfigSvc: FormConfigService,
-    private searchJourneySvc: SearchJourneyService,
+    private searchJourneySvc: SearchJourneyService
   ) {
     effect(() => {
       if (this.leftNavBarIsOpen()) {
@@ -584,6 +589,8 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
           this.showFooter = false
           this.showNavbar = false
           this.isNavBarRequired = false
+
+
         } else {
           this.showFooter = true
           this.showNavbar = true

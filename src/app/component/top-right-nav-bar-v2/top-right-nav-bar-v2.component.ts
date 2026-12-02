@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, input, effect } from '@angular/core'
+import { Component, OnInit, OnDestroy, inject, signal, computed, input, effect, afterNextRender } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -32,6 +32,7 @@ import { environment } from '../../../environments/environment'
 import { NotificationDropdownModule } from '@sunbird-cb/notification'
 import { WidgetResolverModule } from '@sunbird-cb/resolver'
 
+import { AdivaniTranslationService } from '../../services/adivani-translation.service'
 @Component({
   selector: 'ws-top-right-nav-bar-v2',
   standalone: true,
@@ -118,7 +119,39 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
   private dialogRef: any
   private subs: Subscription[] = []
 
-  constructor() {
+
+
+  currentLanguage: string = 'en';
+  adivaniCurrentLanguage: any = 'eng'
+  baseURl: string = ''
+  id: string | null = null;
+  translationApiUrl =
+    'https://adivaani.tribal.gov.in/api/translation/translate';
+
+  sourceLanguage = 'eng';
+
+  translationLanguages = [
+    { name: 'English', code: 'eng' },
+    { name: 'Hindi', code: 'hin' },
+    { name: 'Santali', code: 'sat' },
+    { name: 'Gondi', code: 'gnd' },
+    { name: 'Mundari', code: 'mun' },
+    { name: 'Bhili', code: 'bhili' },
+    { name: 'Bettakuruba', code: 'bettakuruba' },
+    { name: 'Garo', code: 'garo' },
+    { name: 'Kokborok', code: 'kokborok' },
+    { name: 'Koya', code: 'koya' },
+    { name: 'Kui', code: 'kui' }
+  ];
+
+  isTranslating = false;
+
+
+  private originalTextMap = new Map<Text, string>();
+  private translationVersion = 0;
+
+
+  constructor(public adivaniTranslationService: AdivaniTranslationService) {
     const storedLang = localStorage.getItem('websiteLanguage')
     if (storedLang) {
       this.translate.setDefaultLang('en')
@@ -139,6 +172,18 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
     if (this.configSvc?.unMappedUser?.roles) {
       this.roles.set(this.configSvc.unMappedUser.roles)
     }
+
+
+
+    afterNextRender(() => {
+      if (localStorage.getItem('adivaniLang')) {
+        this.adivaniCurrentLanguage = localStorage.getItem('adivaniLang')
+        let event = {
+          target: { value: localStorage.getItem('adivaniLang') }
+        }
+        this.onLanguageChange(event)
+      }
+    })
 
     // Sync input notificationsCount to local signal
     effect(() => {
@@ -450,4 +495,51 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
     localStorage.setItem('setting', fontClass)
     this.btnSettingsSvc.changeFont(fontClass)
   }
+
+  async onLanguageChange(event: any): Promise<void> {
+    if (!localStorage.getItem('adivaniLang')) {
+      return
+    }
+    const targetLanguage =
+      typeof event === 'string'
+        ? event
+        : event.target.value
+    console.log('targetLanguage---', targetLanguage)
+    this.adivaniCurrentLanguage = targetLanguage
+
+    localStorage.setItem('adivaniLang', targetLanguage)
+
+    const version = ++this.translationVersion
+
+    // Restore original English text
+    if (targetLanguage === 'eng') {
+
+      this.originalTextMap.forEach((originalText, node) => {
+        if (node.isConnected) {
+          node.nodeValue = originalText
+        }
+      })
+
+      this.isTranslating = false
+      return
+    }
+
+    this.isTranslating = true
+
+    try {
+      await this.adivaniTranslationService.translatePage(
+        targetLanguage,
+        version,
+        this.originalTextMap
+      )
+    } catch (error) {
+      console.error('Translation failed:', error)
+    } finally {
+      if (version === this.translationVersion) {
+        this.isTranslating = false
+      }
+    }
+  }
+
+
 }
