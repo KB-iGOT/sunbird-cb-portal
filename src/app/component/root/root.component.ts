@@ -618,14 +618,11 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
           : { pageContext, ...this.getContentPageJourneyCdata(event.urlAfterRedirects) }
         const objectType = _.get(this.route.snapshot, 'queryParams.primaryCategory', '')
         this.raiseAppStartTelemetry()
-        const skipImpression = (this.router.currentNavigation()?.extras.info as any)?.skipImpression
-        if (!skipImpression) {
-          if (data.pageContext.pageId && data.pageContext.module) {
-            this.telemetrySvc.sendEmptyObjectForNextImpression()
-            this.telemetrySvc.impression(data, objectType)
-          } else {
-            this.telemetrySvc.impression()
-          }
+        if (data.pageContext.pageId && data.pageContext.module) {
+          this.telemetrySvc.sendEmptyObjectForNextImpression()
+          this.telemetrySvc.impression(data, objectType)
+        } else {
+          this.telemetrySvc.impression()
         }
         this.currentRouteData = []
         this.activeMenu = localStorage.getItem('activeMenu')
