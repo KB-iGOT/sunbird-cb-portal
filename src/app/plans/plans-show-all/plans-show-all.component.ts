@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Observable, from } from 'rxjs'
 import { MatDialog } from '@angular/material/dialog'
 import { TranslateService } from '@ngx-translate/core'
-import { EventService, ValueService, WsEvents } from '@sunbird-cb/utils-v2'
+import { ConfigurationsService, EventService, ValueService, WsEvents } from '@sunbird-cb/utils-v2'
 import {
   CardType,
   CardTransformerService,
@@ -17,7 +17,7 @@ import {
   SelectedFilters,
   UserCbpPlansService,
 } from '@sunbird-cb/consumption'
-import { PlanTypeKey, PlansService } from '../services/plans.service'
+import { IServiceHistoryEntry, PlanTypeKey, PlansService } from '../services/plans.service'
 import { PlansFilterMobileComponent } from '../plans-filter-mobile/plans-filter-mobile.component'
 
 /**
@@ -57,6 +57,8 @@ const SORT_OPTIONS = [
 
 /** The one facet V4 can support, derived from the plans themselves. */
 const CREATED_BY_FACET = 'createdByName'
+const WORKING_ORG_FACET = 'workingOrganisation'
+const WORKING_DESIGNATION_FACET = 'workingDesignation'
 
 @Component({
   selector: 'ws-app-plans-show-all',
@@ -77,6 +79,7 @@ export class PlansShowAllComponent implements OnInit {
   private readonly events = inject(EventService)
   private readonly contentApiSvc = inject(ContentApiService)
   private readonly destroyRef = inject(DestroyRef)
+  private readonly configSvc = inject(ConfigurationsService)
 
   readonly planTypes = PLAN_TYPES
   readonly sortOptions = SORT_OPTIONS
@@ -105,6 +108,8 @@ export class PlansShowAllComponent implements OnInit {
 
   /** The year `planData` was loaded for, so a param change that isn't the year won't refetch. */
   private readonly loadedYear = signal('')
+
+  private loadKey = ''
 
   /**
    * Bumped whenever translations become available or the language changes, so every
@@ -285,7 +290,21 @@ export class PlansShowAllComponent implements OnInit {
   readonly appliedFilterCount = computed(() => {
     const planTypeCount = this.planTypeKey() === 'all' ? 0 : 1
     const createdByCount = (this.appliedFilters()[CREATED_BY_FACET] ?? []).length
-    return planTypeCount + createdByCount
+    return planTypeCount + createdByCount + Object.keys(this.workingScope()).length
+  })
+
+  private readonly workingScope = computed<Record<string, string>>(() => {
+    const selected = this.appliedFilters()
+    const scope: Record<string, string> = {}
+    const orgId = selected[WORKING_ORG_FACET]?.[0]
+    const designation = selected[WORKING_DESIGNATION_FACET]?.[0]
+    if (orgId) {
+      scope['previousRootOrgId'] = orgId
+    }
+    if (designation) {
+      scope['previousDesignation'] = designation
+    }
+    return scope
   })
 
   /**
@@ -306,14 +325,27 @@ export class PlansShowAllComponent implements OnInit {
    */
   readonly planCardConfig = computed(() => ({ cardClickDetails: { subType: `${this.planTypeKey()}-plans` } }))
 
+  private readonly serviceHistory = signal<IServiceHistoryEntry[]>([])
+
+  private readonly workingOrganisations = computed(() => {
+    const orgs = new Map<string, string>()
+    this.serviceHistory().forEach(entry => {
+      if (entry.orgId && entry.orgName && !orgs.has(entry.orgId)) {
+        orgs.set(entry.orgId, entry.orgName)
+      }
+    })
+    return Array.from(orgs, ([name, displayName]) => ({ name, displayName }))
+  })
+
+  private readonly workingDesignations = computed(() =>
+    Array.from(new Set(this.serviceHistory().map(entry => entry.designation).filter(Boolean) as string[]))
+      .map(designation => ({ name: designation, displayName: designation })))
+
   readonly skeletonRows = computed(() => Array.from({ length: Math.min(this.pageSize(), 8) }, () => 0))
 
   /**
    * Panel sections: plan type as a radio list (it is the listing's primary axis and the
    * toolbar drives it too), then Created By built from the loaded plans.
-   *
-   * The organisation and designation sections the server used to facet are gone: V4 carries
-   * no field to build them from, and rendering an empty section is worse than omitting it.
    */
   readonly filterConfig = computed<FilterConfig[]>(() => {
     this.langTick()
@@ -341,9 +373,33 @@ export class PlansShowAllComponent implements OnInit {
       })),
     }
 
+    const radioSection = (
+      key: string,
+      heading: string,
+      values: { name: string, displayName: string }[],
+      order: number,
+    ): FilterConfig | null => values.length ? {
+      key,
+      heading,
+      selectType: 'radio',
+      showSearch: values.length > 4,
+      showSeeMore: values.length > 4,
+      seeMoreLimit: 4,
+      showCount: false,
+      order,
+      options: values.map(value => ({
+        ...value,
+        isChecked: (selected[key] ?? []).includes(value.name),
+      })),
+    } : null
+    const workingSections = [
+      radioSection(WORKING_ORG_FACET, 'Working Organisation', this.workingOrganisations(), 3),
+      radioSection(WORKING_DESIGNATION_FACET, 'Working Designation', this.workingDesignations(), 4),
+    ].filter((section): section is FilterConfig => !!section)
+
     const createdByValues = this.createdByValues()
     if (!createdByValues.length) {
-      return [planTypeSection]
+      return [planTypeSection, ...workingSections]
     }
 
     const createdBySection: FilterConfig = {
@@ -363,7 +419,7 @@ export class PlansShowAllComponent implements OnInit {
       })),
     }
 
-    return [planTypeSection, createdBySection]
+    return [planTypeSection, createdBySection, ...workingSections]
   })
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -380,6 +436,8 @@ export class PlansShowAllComponent implements OnInit {
     this.valueSvc.isLtMedium$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(isLtMedium => this.isLtMedium.set(isLtMedium))
+
+    this.loadServiceHistory()
 
     // Driven by the URL so a filtered listing stays shareable and survives a reload.
     this.route.queryParamMap
@@ -440,22 +498,27 @@ export class PlansShowAllComponent implements OnInit {
    * year has none, so the page shows "No plans" instead of passing them off as this year's.
    */
   private loadPlans(year: string, callApi = false, exactYear = true): void {
+    const scope = this.workingScope()
+    const isScoped = Object.keys(scope).length > 0
+    const request = { planYear: year, ...scope }
+    const key = JSON.stringify(request)
     this.loading.set(true)
     this.loadedYear.set(year)
+    this.loadKey = key
 
     // `from(...Async())` rather than the service's Observable getter: @sunbird-cb/consumption
     // resolves its own rxjs, and piping that Observable through the portal's operators is a
     // type mismatch between two copies of the same library.
-    from(this.userCbpPlansSvc.getUserCbpPlansAsync(callApi, { planYear: year }))
+    from(this.userCbpPlansSvc.getUserCbpPlansAsync(callApi, request))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data: IUserCbpPlanCacheEntry) => {
           // A year switched away from while this was in flight.
-          if (year !== this.loadedYear()) {
+          if (key !== this.loadKey) {
             return
           }
           if (data.planYear && data.planYear !== year) {
-            if (exactYear) {
+            if (exactYear || isScoped) {
               this.planData.set(null)
               this.loading.set(false)
               return
@@ -470,13 +533,23 @@ export class PlansShowAllComponent implements OnInit {
           this.loading.set(false)
         },
         error: () => {
-          if (year !== this.loadedYear()) {
+          if (key !== this.loadKey) {
             return
           }
           this.planData.set(null)
           this.loading.set(false)
         },
       })
+  }
+
+  private loadServiceHistory(): void {
+    const userId = this.configSvc.userProfile?.userId
+    if (!userId) {
+      return
+    }
+    this.plansSvc.getServiceHistory(userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(entries => this.serviceHistory.set(entries))
   }
 
   /** Forces a fresh V4 call for the year on screen, bypassing the cache. */
@@ -586,11 +659,19 @@ export class PlansShowAllComponent implements OnInit {
     // leaving the previous type in force.
     const nextType = (selected['planTypeKey']?.[0] as PlanFilterKey | undefined) ?? 'all'
 
-    this.appliedFilters.set(selected)
-    this.currentPage.set(1)
+    this.applyFilters(selected)
 
     if (nextType !== this.planTypeKey()) {
       this.patchQueryParams({ planType: nextType, page: 1 })
+    }
+  }
+
+  private applyFilters(selected: SelectedFilters): void {
+    const previousScope = JSON.stringify(this.workingScope())
+    this.appliedFilters.set(selected)
+    this.currentPage.set(1)
+    if (JSON.stringify(this.workingScope()) !== previousScope) {
+      this.loadPlans(this.planYear())
     }
   }
 
@@ -602,8 +683,7 @@ export class PlansShowAllComponent implements OnInit {
    * removed — leaving a Clear All button that visibly does nothing.
    */
   onFilterCleared(): void {
-    this.appliedFilters.set({})
-    this.currentPage.set(1)
+    this.applyFilters({})
     if (this.planTypeKey() !== 'all') {
       this.patchQueryParams({ planType: 'all', page: 1 })
     }

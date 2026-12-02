@@ -6,6 +6,7 @@ import { BehaviorSubject, Subject, of } from 'rxjs'
 // The real library bundles pull @project-sunbird/telemetry-sdk, which jest cannot resolve
 // under jsdom. Factory mocks keep them from ever being executed.
 jest.mock('@sunbird-cb/utils-v2', () => ({
+  ConfigurationsService: class { },
   ValueService: class { },
   EventService: class { },
   WsEvents: { EnumInteractTypes: { CLICK: 'click' }, EnumTelemetrymodules: { LEARN: 'learn' } },
@@ -17,7 +18,7 @@ jest.mock('@sunbird-cb/consumption', () => ({
   UserCbpPlansService: class { },
 }), { virtual: true })
 
-import { EventService, ValueService } from '@sunbird-cb/utils-v2'
+import { ConfigurationsService, EventService, ValueService } from '@sunbird-cb/utils-v2'
 import { CardTransformerService, ContentApiService, UserCbpPlansService } from '@sunbird-cb/consumption'
 import { PlansService } from '../services/plans.service'
 import { PlansShowAllComponent } from './plans-show-all.component'
@@ -70,7 +71,11 @@ describe('PlansShowAllComponent', () => {
   let eventSvc: any
   let cardClicks: Subject<any>
 
-  const build = (initialParams: Record<string, string> = {}, resolved = entry()) => {
+  const build = (
+    initialParams: Record<string, string> = {},
+    resolved = entry(),
+    serviceHistory: any[] = [],
+  ) => {
     eventSvc = { raiseInteractTelemetry: jest.fn() }
     cardClicks = new Subject()
     // Tests that need different query params rebuild the component; TestBed refuses to be
@@ -85,6 +90,7 @@ describe('PlansShowAllComponent', () => {
         { value: '2026-27', isCurrent: true },
         { value: '2025-26', isCurrent: false },
       ]),
+      getServiceHistory: jest.fn().mockReturnValue(of(serviceHistory)),
     }
     cbpSvc = {
       getUserCbpPlansAsync: jest.fn().mockResolvedValue(resolved),
@@ -126,6 +132,7 @@ describe('PlansShowAllComponent', () => {
         { provide: CardTransformerService, useValue: transformer },
         { provide: ValueService, useValue: { isLtMedium$: of(false) } },
         { provide: EventService, useValue: eventSvc },
+        { provide: ConfigurationsService, useValue: { userProfile: { userId: 'user-1' } } },
         { provide: ContentApiService, useValue: { cardClickDetails$: cardClicks } },
         { provide: MatDialog, useValue: { open: jest.fn() } },
         { provide: require('@ngx-translate/core').TranslateService, useValue: translate },
@@ -383,10 +390,27 @@ describe('PlansShowAllComponent', () => {
       }))
     })
 
-    it('omits the Created By section when nothing is loaded', () => {
+    it('omits the Created By and working sections when nothing is loaded', () => {
       component.ngOnInit()
 
       expect(component.filterConfig().map(s => s.key)).toEqual(['planTypeKey'])
+    })
+
+    it('builds working organisation and designation from the service history', () => {
+      build({}, entry(), [
+        { orgId: 'o1', orgName: 'Org One', designation: 'Director' },
+        { orgId: 'o1', orgName: 'Org One', designation: 'Under Secretary' },
+        { orgId: 'o2', orgName: 'Org Two', designation: 'Director' },
+        { orgName: '', designation: '' },
+      ])
+      component.ngOnInit()
+
+      expect(plansSvc.getServiceHistory).toHaveBeenCalledWith('user-1')
+      const sections = component.filterConfig()
+      expect(sections.map(s => s.key)).toEqual(['planTypeKey', 'workingOrganisation', 'workingDesignation'])
+      expect(sections[1].options.map(o => [o.name, o.displayName]))
+        .toEqual([['o1', 'Org One'], ['o2', 'Org Two']])
+      expect(sections[2].options.map(o => o.name)).toEqual(['Director', 'Under Secretary'])
     })
 
     it('counts the plan type and every facet value for the toolbar badge', () => {
@@ -523,6 +547,135 @@ describe('PlansShowAllComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
         queryParams: { planType: 'all', page: 1 },
       }))
+    })
+  })
+
+  describe('working organisation and designation', () => {
+    const history = [
+      { orgId: '0147038840870993923', orgName: 'Sahil Mdo', designation: 'Junior Analyst' },
+      { orgName: 'No Id Org', designation: 'Director' },
+    ]
+
+    it('offers only organisations that carry an org id', () => {
+      build({}, entry(), history)
+      component.ngOnInit()
+
+      const orgSection = component.filterConfig().find(s => s.key === 'workingOrganisation')
+      expect(orgSection?.options.map(o => o.name)).toEqual(['0147038840870993923'])
+    })
+
+    it('refetches the year with the previous org and designation', () => {
+      build({}, entry(), history)
+      component.ngOnInit()
+
+      component.onFilterApplied({
+        planTypeKey: ['apar'],
+        workingOrganisation: ['0147038840870993923'],
+        workingDesignation: ['Junior Analyst'],
+      })
+
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenCalledTimes(2)
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenLastCalledWith(false, {
+        planYear: '2026-27',
+        previousRootOrgId: '0147038840870993923',
+        previousDesignation: 'Junior Analyst',
+      })
+    })
+
+    it('sends only the field that is selected', () => {
+      component.ngOnInit()
+
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenLastCalledWith(false, {
+        planYear: '2026-27',
+        previousDesignation: 'Director',
+      })
+    })
+
+    it('does not refetch when only a local facet changes', () => {
+      component.ngOnInit()
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'], createdByName: ['BIHAR'] })
+
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the scope when the year changes', () => {
+      component.ngOnInit()
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+
+      queryParamMap.next(params({ planYear: '2025-26' }))
+
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenLastCalledWith(false, {
+        planYear: '2025-26',
+        previousDesignation: 'Director',
+      })
+    })
+
+    it('drops the scope on Clear All', () => {
+      component.ngOnInit()
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+
+      component.onFilterCleared()
+
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenCalledTimes(3)
+      expect(cbpSvc.getUserCbpPlansAsync).toHaveBeenLastCalledWith(false, { planYear: '2026-27' })
+    })
+
+    it('shows the scoped plans', async () => {
+      component.ngOnInit()
+      await flush()
+      cbpSvc.getUserCbpPlansAsync.mockResolvedValue(entry({ aparPlanList: [plan('old-org', { isApar: true })] }))
+
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+      await flush()
+
+      expect(component.cards().map(c => c.identifier)).toEqual(['old-org'])
+    })
+
+    it('shows no plans when the scoped answer is for another year', async () => {
+      component.ngOnInit()
+      await flush()
+      cbpSvc.getUserCbpPlansAsync.mockResolvedValue({
+        ...entry({ aparPlanList: [plan('older', { isApar: true })] }),
+        planYear: '2025-26',
+      })
+
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+      await flush()
+
+      expect(component.cards()).toEqual([])
+      expect(router.navigate).not.toHaveBeenCalled()
+    })
+
+    it('ignores a scoped answer that lands after the scope changed', async () => {
+      component.ngOnInit()
+      await flush()
+      let resolveFirst: (value: any) => void = () => undefined
+      cbpSvc.getUserCbpPlansAsync.mockReturnValueOnce(new Promise(resolve => { resolveFirst = resolve }))
+      cbpSvc.getUserCbpPlansAsync.mockResolvedValueOnce(entry({ aparPlanList: [plan('second', { isApar: true })] }))
+
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Director'] })
+      component.onFilterApplied({ planTypeKey: ['apar'], workingDesignation: ['Under Secretary'] })
+      await flush()
+      resolveFirst(entry({ aparPlanList: [plan('first', { isApar: true })] }))
+      await flush()
+
+      expect(component.cards().map(c => c.identifier)).toEqual(['second'])
+    })
+
+    it('counts the working selections on the toolbar badge', () => {
+      component.ngOnInit()
+
+      component.onFilterApplied({
+        planTypeKey: ['apar'],
+        workingOrganisation: ['0147038840870993923'],
+        workingDesignation: ['Junior Analyst'],
+      })
+
+      expect(component.appliedFilterCount()).toBe(3)
     })
   })
 
