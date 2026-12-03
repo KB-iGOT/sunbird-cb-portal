@@ -68,7 +68,7 @@
                         </a>
                     </div>
 
-                    <!-- a Live Interaction: the learner's stage when the app provides it (LI_LEARNER_DEMO), else a placeholder -->
+                    <!-- a Live Interaction: the learner's stage when the app provides the learner session, else a placeholder -->
                     <ng-container *ngSwitchCase="'liveInteraction'">
                         <div *ngIf="liveInteractionOn && current.liContext; else liPlaceholder" class="stage__li">
                             <sb-uic-li-participant [context]="current.liContext"

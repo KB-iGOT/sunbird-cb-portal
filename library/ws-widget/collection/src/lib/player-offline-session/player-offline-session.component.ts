@@ -60,7 +60,7 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   selectedKey: string | null = null
   /** the old TOC's `sessionContentData` push: an HTML link to show */
   legacyHtmlUrl: string | null = null
-  /** a Live Interaction plays on the stage only when the app provides the learner session (LI_LEARNER_DEMO) */
+  /** a Live Interaction plays on the stage only when the app provides the learner session (learner-li.providers) */
   readonly liveInteractionOn: boolean
   /** `?collectionId=` and `?batchId=`: the Live Interaction's program and batch */
   private programId = ''

@@ -208,7 +208,7 @@ describe('PlayerOfflineSessionComponent', () => {
     expect(text('.stage__body')).toBe('Quick poll')
   })
 
-  describe('Live Interaction with the learner session provided (LI_LEARNER_DEMO)', () => {
+  describe('Live Interaction with the learner session provided', () => {
     beforeEach(() => {
       TestBed.resetTestingModule()
       TestBed.configureTestingModule({
