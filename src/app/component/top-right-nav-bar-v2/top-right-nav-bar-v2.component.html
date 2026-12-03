@@ -124,7 +124,7 @@
 
         @for (lang of translationLanguages; track lang.code) {
         <mat-option [value]="lang.code" [class.checkmark]="lang.code === adivaniCurrentLanguage">
-          {{ lang.code.toUpperCase() }}
+          {{ lang.name | titlecase }}
         </mat-option>
         }
 
