@@ -117,21 +117,14 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
   private telemetrySvc = inject(TelemetryService)
   private commonDataSvc = inject(CommonDataService)
   private zone = inject(NgZone)
-
   private dialogRef: any
   private subs: Subscription[] = []
-
-
-
-  currentLanguage: string = 'en';
+  currentLanguage: string = 'en'
   adivaniCurrentLanguage: any = 'eng'
   baseURl: string = ''
-  id: string | null = null;
-  translationApiUrl =
-    'https://adivaani.tribal.gov.in/api/translation/translate';
-
-  sourceLanguage = 'eng';
-
+  id: string | null = null
+  translationApiUrl = 'https://adivaani.tribal.gov.in/api/translation/translate'
+  sourceLanguage = 'eng'
   translationLanguages = [
     { name: 'English', code: 'eng' },
     { name: 'Hindi', code: 'hin' },
@@ -143,13 +136,9 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
     { name: 'Garo', code: 'garo' },
     { name: 'Kokborok', code: 'kokborok' },
     { name: 'Koya', code: 'koya' },
-    { name: 'Kui', code: 'kui' }
-  ];
-
+    { name: 'Kui', code: 'kui' },
+  ]
   isTranslating = signal(false)
-
-
-
   constructor(public adivaniTranslationService: AdivaniTranslationService) {
     const storedLang = localStorage.getItem('websiteLanguage')
     if (storedLang) {
