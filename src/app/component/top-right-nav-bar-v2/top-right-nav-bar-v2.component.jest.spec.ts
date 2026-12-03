@@ -21,6 +21,15 @@ jest.mock('@angular/core', () => {
   }
 })
 
+// Simple signal stand-in that returns its value and supports set/update
+const createTestSignal = (initialValue: any): any => {
+  let value = initialValue
+  const fn: any = () => value
+  fn.set = (v: any) => { value = v }
+  fn.update = (updater: any) => { value = updater(value) }
+  return fn
+}
+
 describe('TopRightNavBarV2Component (No TestBed)', () => {
   let component: TopRightNavBarV2Component
   let mockDialog: any
@@ -38,6 +47,8 @@ describe('TopRightNavBarV2Component (No TestBed)', () => {
   let mockThemeSvc: any
   let mockBtnSettingsSvc: any
   let mockCommonDataSvc: any
+  let mockAdivaani: any
+  let mockZone: any
 
   beforeEach(() => {
     mockDialog = {
@@ -115,6 +126,20 @@ describe('TopRightNavBarV2Component (No TestBed)', () => {
       isEnabledForMinistryOrState: jest.fn().mockReturnValue(false),
     }
 
+    mockAdivaani = {
+      translationLanguages: [
+        { name: 'English', code: 'eng' },
+        { name: 'Hindi', code: 'hin' },
+      ],
+      nextVersion: jest.fn().mockReturnValue(1),
+      isCurrentVersion: jest.fn().mockReturnValue(true),
+      translatePage: jest.fn().mockResolvedValue(undefined),
+      restoreOriginalText: jest.fn(),
+    }
+
+    // the translation runs outside Angular; the component comes back in through zone.run
+    mockZone = { run: jest.fn((fn: () => void) => fn()) }
+
     jest.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) => {
       if (key === 'websiteLanguage') return 'en'
       if (key === 'setting') return 'normal-typography'
@@ -143,40 +168,27 @@ describe('TopRightNavBarV2Component (No TestBed)', () => {
       ; (component as any).btnSettingsSvc = mockBtnSettingsSvc
       ; (component as any).commonDataSvc = mockCommonDataSvc
       ; (component as any).zohoSupportSvc = { getZohoHtml: jest.fn().mockReturnValue(of('<div>zoho</div>')) }
+      ; (component as any).zone = mockZone
       ; (component as any).subs = []
       ; (component as any).zohoUrl = '/assets/static-data/zoho-code.html'
       ; (component as any).fontClasses = ['x-small-typography', 'small-typography', 'normal-typography', 'large-typography', 'x-large-typography']
       ; (component as any).fontLabels = ['XS', 'S', 'M', 'L', 'XL']
 
-    // Initialize signals manually
-    component.notificationsCount = { __proto__: null, set: jest.fn(), update: jest.fn() } as any
-    component.selectedLanguage = { __proto__: null, set: jest.fn() } as any
-    component.multiLang = { __proto__: null, set: jest.fn() } as any
-    component.zohoHtml = { __proto__: null, set: jest.fn() } as any
-    component.isMultiLangEnabled = { __proto__: null, set: jest.fn() } as any
-    component.showDropdown = { __proto__: null, set: jest.fn() } as any
-    component.roles = { __proto__: null, set: jest.fn() } as any
-    component.enableSupportAI = { __proto__: null, set: jest.fn() } as any
-    component.fontSizeLevel = { __proto__: null, set: jest.fn(), update: jest.fn() } as any
+    component.adivaniTranslationService = mockAdivaani
+    component.adivaniCurrentLanguage = 'eng'
 
     // Use simple signal mocks that return values
-    const createSignal = (initialValue: any) => {
-      let value = initialValue
-      const fn: any = () => value
-      fn.set = (v: any) => { value = v }
-      fn.update = (updater: any) => { value = updater(value) }
-      return fn
-    }
-
-    component.notificationsCount = createSignal(5)
-    component.selectedLanguage = createSignal('en')
-    component.multiLang = createSignal([])
-    component.zohoHtml = createSignal('')
-    component.isMultiLangEnabled = createSignal(false)
-    component.showDropdown = createSignal(false)
-    component.roles = createSignal(['PUBLIC'])
-    component.enableSupportAI = createSignal(false)
-    component.fontSizeLevel = createSignal(2)
+    component.notificationsCount = createTestSignal(5)
+    component.selectedLanguage = createTestSignal('en')
+    component.multiLang = createTestSignal([])
+    component.zohoHtml = createTestSignal('')
+    component.isMultiLangEnabled = createTestSignal(false)
+    component.showDropdown = createTestSignal(false)
+    component.roles = createTestSignal(['PUBLIC'])
+    component.enableSupportAI = createTestSignal(false)
+    component.fontSizeLevel = createTestSignal(2)
+    component.isTranslating = createTestSignal(false)
+    component.item = createTestSignal({})
   })
 
   afterEach(() => {
@@ -451,6 +463,88 @@ describe('TopRightNavBarV2Component (No TestBed)', () => {
         ; (component as any).subs = [mockSub]
       component.ngOnDestroy()
       expect(mockSub.unsubscribe).toHaveBeenCalled()
+    })
+  })
+
+  describe('onLanguageChange', () => {
+    it('translates the page into the selected language code', async () => {
+      await component.onLanguageChange('hin')
+
+      expect(component.adivaniCurrentLanguage).toBe('hin')
+      expect(localStorage.setItem).toHaveBeenCalledWith('adivaniLang', 'hin')
+      expect(mockAdivaani.nextVersion).toHaveBeenCalled()
+      expect(mockAdivaani.translatePage).toHaveBeenCalledWith('hin', 1)
+      expect(mockAdivaani.restoreOriginalText).not.toHaveBeenCalled()
+    })
+
+    it('accepts a change event as well as a code', async () => {
+      await component.onLanguageChange({ target: { value: 'sat' } })
+
+      expect(component.adivaniCurrentLanguage).toBe('sat')
+      expect(mockAdivaani.translatePage).toHaveBeenCalledWith('sat', 1)
+    })
+
+    it('works for a user who has never picked a language', async () => {
+      // getItem returns null for 'adivaniLang' in this spec
+      await component.onLanguageChange('hin')
+
+      expect(mockAdivaani.translatePage).toHaveBeenCalled()
+    })
+
+    it('marks the selector busy while the translation runs, then frees it', async () => {
+      let finish!: () => void
+      mockAdivaani.translatePage.mockReturnValue(new Promise<void>(resolve => { finish = resolve }))
+
+      const pending = component.onLanguageChange('hin')
+      expect(component.isTranslating()).toBe(true)
+
+      finish()
+      await pending
+      expect(component.isTranslating()).toBe(false)
+      expect(mockZone.run).toHaveBeenCalled()
+    })
+
+    it('stays busy when a newer language change has started', async () => {
+      mockAdivaani.isCurrentVersion.mockReturnValue(false)
+
+      await component.onLanguageChange('hin')
+
+      expect(mockAdivaani.isCurrentVersion).toHaveBeenCalledWith(1)
+      expect(component.isTranslating()).toBe(true)
+    })
+
+    it('frees the selector even when the translation fails', async () => {
+      mockAdivaani.translatePage.mockRejectedValue(new Error('down'))
+
+      await expect(component.onLanguageChange('hin')).rejects.toThrow('down')
+
+      expect(component.isTranslating()).toBe(false)
+    })
+
+    it('restores English without calling the API', async () => {
+      component.isTranslating.set(true)
+
+      await component.onLanguageChange('eng')
+
+      expect(component.adivaniCurrentLanguage).toBe('eng')
+      expect(localStorage.setItem).toHaveBeenCalledWith('adivaniLang', 'eng')
+      expect(mockAdivaani.nextVersion).toHaveBeenCalled()
+      expect(mockAdivaani.restoreOriginalText).toHaveBeenCalled()
+      expect(mockAdivaani.translatePage).not.toHaveBeenCalled()
+      expect(component.isTranslating()).toBe(false)
+    })
+  })
+
+  describe('isAdivaaniSelector', () => {
+    it('is true only for the Adivaani language selector item', () => {
+      component.item = createTestSignal({ type: 'adikarmayogiLangSelect' })
+      expect((component as any).isAdivaaniSelector()).toBe(true)
+
+      component.item = createTestSignal({ type: 'walletButton' })
+      expect((component as any).isAdivaaniSelector()).toBe(false)
+
+      component.item = createTestSignal(undefined)
+      expect((component as any).isAdivaaniSelector()).toBe(false)
     })
   })
 })
