@@ -6,7 +6,7 @@ import {
   Optional,
 } from '@angular/core'
 import { Platform } from '@angular/cdk/platform'
-import { ActivatedRoute } from '@angular/router'
+import { ActivatedRoute, Router } from '@angular/router'
 import { DomSanitizer } from '@angular/platform-browser'
 import { TranslateService } from '@ngx-translate/core'
 import { NsWidgetResolver, WidgetBaseComponent } from '@sunbird-cb/resolver'
@@ -22,6 +22,7 @@ import {
   youtubeEmbedUrl,
 } from '@sunbird-cb/toc'
 import { Subscription } from 'rxjs'
+import { LiContext, LiLearnerSession } from '@sunbird-cb/live-interaction'
 import { environment } from 'src/environments/environment'
 import { IOfflineSessionStage, IWidgetsPlayerOfflineSessionData } from './player-offline-session.model'
 
@@ -59,6 +60,11 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   selectedKey: string | null = null
   /** the old TOC's `sessionContentData` push: an HTML link to show */
   legacyHtmlUrl: string | null = null
+  /** a Live Interaction plays on the stage only when the app provides the learner session (LI_LEARNER_DEMO) */
+  readonly liveInteractionOn: boolean
+  /** `?collectionId=` and `?batchId=`: the Live Interaction's program and batch */
+  private programId = ''
+  private batchId = ''
   private subscriptions: Subscription[] = []
   private stageMemo: {
     content: any, sessionData: any, key: string | null, legacy: string | null, stage: IOfflineSessionStage
@@ -70,8 +76,11 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
     private activatedRoute: ActivatedRoute,
     private platform: Platform,
     @Optional() private translate?: TranslateService,
+    @Optional() liSession?: LiLearnerSession | null,
+    @Optional() private router?: Router | null,
   ) {
     super()
+    this.liveInteractionOn = !!liSession
   }
 
   ngOnInit() {
@@ -86,6 +95,14 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
     this.subscriptions.push(this.activatedRoute.queryParamMap.subscribe(params => {
       const key = params.get('resource')
       this.selectedKey = key ? key : null
+      const programId = params.get('collectionId') || ''
+      const batchId = params.get('batchId') || ''
+      if (programId !== this.programId || batchId !== this.batchId) {
+        this.programId = programId
+        this.batchId = batchId
+        // the Live Interaction context is part of the stage
+        this.stageMemo = null
+      }
     }))
   }
 
@@ -196,10 +213,24 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
         return { resource, view: 'document', fileType: (fileExtensionOf(url) || '').toUpperCase() || this.label('file') }
       }
       case 'liveInteraction':
-        return { resource, view: 'liveInteraction' }
+        return { resource, view: 'liveInteraction', liContext: this.liContextFor(resource) }
       default:
         return this.unknownStage(resource)
     }
+  }
+
+  /** where the PiP's Expand comes back to: this player, at the selected resource */
+  get liReturnTo(): string | null {
+    return this.router ? this.router.url : null
+  }
+
+  /** which Live Interaction of which batch session: null without the program, batch, session or group */
+  private liContextFor(resource: LearnerSessionResource): LiContext | null {
+    const sessionId = this.content && this.content.identifier
+    if (!this.programId || !this.batchId || !sessionId || !resource.groupId) {
+      return null
+    }
+    return { programId: this.programId, batchId: this.batchId, sessionId, groupId: resource.groupId }
   }
 
   private unknownStage(resource: LearnerSessionResource): IOfflineSessionStage {

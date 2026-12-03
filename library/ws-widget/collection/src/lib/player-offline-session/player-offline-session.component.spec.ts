@@ -1,8 +1,10 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core'
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { Platform } from '@angular/cdk/platform'
-import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router'
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router'
 import { learnerSessionResources, WidgetContentService } from '@sunbird-cb/toc'
+import { LiLearnerSession } from '@sunbird-cb/live-interaction'
+import { By } from '@angular/platform-browser'
 import { BehaviorSubject } from 'rxjs'
 
 import { PlayerOfflineSessionComponent } from './player-offline-session.component'
@@ -204,6 +206,47 @@ describe('PlayerOfflineSessionComponent', () => {
     expect(component.stage.view).toBe('liveInteraction')
     expect(text('.stage__heading')).toBe('Live interaction will open here')
     expect(text('.stage__body')).toBe('Quick poll')
+  })
+
+  describe('Live Interaction with the learner session provided (LI_LEARNER_DEMO)', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule()
+      TestBed.configureTestingModule({
+        declarations: [PlayerOfflineSessionComponent],
+        providers: [
+          { provide: WidgetContentService, useValue: { sessionContentData, tocConfigData: new BehaviorSubject<any>({}) } },
+          { provide: ActivatedRoute, useValue: { queryParamMap } },
+          { provide: Platform, useValue: { ANDROID: false, IOS: false, WEBKIT: false, SAFARI: false } },
+          { provide: LiLearnerSession, useValue: {} },
+          { provide: Router, useValue: { url: '/viewer/offline-session/do_session_1?resource=grp_1' } },
+        ],
+        schemas: [NO_ERRORS_SCHEMA],
+      })
+      fixture = TestBed.createComponent(PlayerOfflineSessionComponent)
+      component = fixture.componentInstance
+      component.widgetData = { identifier: 'do_session_1', content: CONTENT }
+    })
+
+    function selectWithBatch(index: number, params: any = { collectionId: 'do_prog', batchId: 'b1' }) {
+      queryParamMap.next(convertToParamMap({ ...params, resource: KEYS[index] }))
+      fixture.detectChanges()
+    }
+
+    it('plays it on the stage with its program, batch, session and group', () => {
+      selectWithBatch(7)
+      const stage = fixture.debugElement.query(By.css('sb-uic-li-participant'))
+      expect(stage).toBeTruthy()
+      expect(stage.properties['context']).toEqual({ programId: 'do_prog', batchId: 'b1', sessionId: 'do_session_1', groupId: 'grp_1' })
+      expect(stage.properties['title']).toBe('Quick poll')
+      expect(stage.properties['returnTo']).toBe('/viewer/offline-session/do_session_1?resource=grp_1')
+      expect(text('.stage__heading')).toBe('')
+    })
+
+    it('keeps the placeholder when the URL has no batch', () => {
+      selectWithBatch(7, { collectionId: 'do_prog' })
+      expect(fixture.nativeElement.querySelector('sb-uic-li-participant')).toBeNull()
+      expect(text('.stage__heading')).toBe('Live interaction will open here')
+    })
   })
 
   it('a Live Interaction without groupId → "can\'t be played here"', () => {

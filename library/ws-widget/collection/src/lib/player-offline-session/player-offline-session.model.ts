@@ -1,5 +1,6 @@
 import { SafeResourceUrl } from '@angular/platform-browser'
 import { LearnerSessionResource } from '@sunbird-cb/toc'
+import { LiContext } from '@sunbird-cb/live-interaction'
 
 export interface IWidgetsPlayerOfflineSessionData {
   identifier: string
@@ -48,4 +49,6 @@ export interface IOfflineSessionStage {
   host?: string
   /** document: the file type shown on the card (e.g. DOCX) */
   fileType?: string
+  /** liveInteraction: which Live Interaction of which batch session; null when the URL lacks one of them */
+  liContext?: LiContext | null
 }

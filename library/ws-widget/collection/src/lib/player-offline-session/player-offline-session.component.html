@@ -68,11 +68,20 @@
                         </a>
                     </div>
 
-                    <div *ngSwitchCase="'liveInteraction'" class="stage__placeholder">
-                        <span class="stage__icon-circle" aria-hidden="true"><mat-icon>people</mat-icon></span>
-                        <p class="stage__heading">{{ label('liveInteractionPlaceholder') }}</p>
-                        <p class="stage__body">{{ current.resource?.title }}</p>
-                    </div>
+                    <!-- a Live Interaction: the learner's stage when the app provides it (LI_LEARNER_DEMO), else a placeholder -->
+                    <ng-container *ngSwitchCase="'liveInteraction'">
+                        <div *ngIf="liveInteractionOn && current.liContext; else liPlaceholder" class="stage__li">
+                            <sb-uic-li-participant [context]="current.liContext"
+                                [title]="current.resource?.title || ''" [returnTo]="liReturnTo"></sb-uic-li-participant>
+                        </div>
+                        <ng-template #liPlaceholder>
+                            <div class="stage__placeholder">
+                                <span class="stage__icon-circle" aria-hidden="true"><mat-icon>people</mat-icon></span>
+                                <p class="stage__heading">{{ label('liveInteractionPlaceholder') }}</p>
+                                <p class="stage__body">{{ current.resource?.title }}</p>
+                            </div>
+                        </ng-template>
+                    </ng-container>
 
                     <div *ngSwitchDefault class="stage__placeholder">
                         <span class="stage__icon-circle" aria-hidden="true"><mat-icon>block</mat-icon></span>

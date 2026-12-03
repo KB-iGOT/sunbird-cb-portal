@@ -23,6 +23,7 @@ import {
   ActivatedRouteSnapshot,
   Params,
 } from '@angular/router'
+import { LiExpandRequest } from '@sunbird-cb/live-interaction'
 import { BreakpointObserver } from '@angular/cdk/layout'
 // import { interval, concat, timer } from 'rxjs'
 import { BtnPageBackService, EnrollmentSummaryStateService } from '@sunbird-cb/collection'
@@ -370,6 +371,15 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     // }
     // this.snackBar.openFromTemplate(this.userIntro, { duration: 20000, verticalPosition: 'bottom', horizontalPosition: 'left' })
   }
+  /**
+   * The Live Interaction PiP's Expand: back to the player at that Live Interaction (the URL the player gave the stage)
+   */
+  openLiveInteraction(request: LiExpandRequest): void {
+    if (request && typeof request.returnTo === 'string' && request.returnTo) {
+      this.router.navigateByUrl(request.returnTo)
+    }
+  }
+
   public skipToMainContent(): void {
     this.skipper.nativeElement.focus()
     // tslint: disable

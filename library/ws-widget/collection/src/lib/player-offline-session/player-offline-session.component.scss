@@ -26,7 +26,8 @@
     overflow: hidden;
 
     &--player,
-    &--html {
+    &--html,
+    &--liveInteraction {
         justify-content: flex-start;
         background: #ffffff;
     }
@@ -162,6 +163,12 @@
 .stage__card--audio audio {
     width: 100%;
     margin-top: 12px;
+}
+
+.stage__li {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px;
 }
 
 .stage__frame {
