@@ -71,7 +71,6 @@ import * as _ from 'lodash'
 const ACHIEVEMENT_SECTION_ID = 'achievement-section'
 // Breathing room left above the heading so it does not sit flush against the top edge
 const ACHIEVEMENT_SCROLL_GAP = 12
-
 @Component({
   selector: 'ws-root',
   templateUrl: './root.component.html',
@@ -132,9 +131,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
   // drawer (see isOverlayMode in sb-uic-dynamic-sidebar), so opening it must leave the header
   // and main content exactly where they are instead of reflowing them.
   sidebarPushesContent = computed(() => this.hasHomeLayout() && this.leftNavBarIsOpen())
-
   independenceDayBanner: any
-
   constructor(
     private router: Router,
     private route: ActivatedRoute,

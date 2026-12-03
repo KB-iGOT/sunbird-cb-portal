@@ -38,6 +38,8 @@ export class TopRightNavBarComponent implements OnInit, OnChanges, OnDestroy {
   showDropdown: boolean = false
   roles: string[] = []
   enableSupportAI = false
+
+
   private subscriptions = new Subscription()
   constructor(public dialog: MatDialog, public homePageService: HomePageService,
     private configSvc: ConfigurationsService,
@@ -398,5 +400,6 @@ export class TopRightNavBarComponent implements OnInit, OnChanges, OnDestroy {
       this.getZohoForm()
     }
   }
+
 
 }

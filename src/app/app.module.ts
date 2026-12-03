@@ -75,6 +75,7 @@ import { KarmaLeaderboardV2Module } from './home/home-v2/karma-leaderboard-v2/ka
 import { AppNavBarV2Component } from './component/app-nav-bar-v2/app-nav-bar-v2.component'
 import { GuidedTourModule, GuidedTourService } from 'igot-cb-tour-guide'
 import { AppTourSharedModule } from './component/app-tour/app-tour-shared.module'
+import { AdivaniTranslationService } from './services/adivani-translation.service'
 // @Injectable()
 // export class HammerConfig extends GestureConfig {
 //   buildHammer(element: HTMLElement) {
@@ -204,6 +205,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     AccessControlService,
     ApiService,
     DomainConfService,
+    AdivaniTranslationService,
     {
       provide: APP_BASE_HREF,
       useFactory: getBaseHref,
