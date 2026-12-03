@@ -137,8 +137,6 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
 
   independenceDayBanner: any
 
-  isTranslating = false;
-
 
   constructor(
     private router: Router,

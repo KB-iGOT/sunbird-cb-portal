@@ -37,45 +37,45 @@
 
   <!-- Language Select -->
   <!-- @if (item()?.type === 'langSelect' && rnc.section === 'language' &&
-  rnc.active && isMultiLangEnabled()) {
-  <li class="langdiv flex items-center disabled-lang-select">
-    <span class="mob-lang-img flex items-center mx-2 mt-[10px]" role="img" aria-label="Language" title="Language"
-      [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
-      [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'"
-      [style.pointer-events]="'none'"></span>
-    <mat-menu #language="matMenu" xPosition="before">
-      @for (lang of multiLang(); track lang.key) {
-      @if (lang.active) {
-      <button mat-menu-item class="px-3" (click)="selectLanguage(lang.key)">
-        <div class="language-options" [class.checkmark]="lang.key === selectedLanguage()"
-          [class.active]="lang.key === selectedLanguage()">
-          {{ lang.value }}
-        </div>
-      </button>
-      }
-      }
-    </mat-menu>
-
-    @if (showLangDropdown()) {
-    <mat-form-field class="custom-lang">
-      <span class="lang-img mr-1 mt-1" role="img" aria-label="Language" title="Language"
+    rnc.active && isMultiLangEnabled()) {
+    <li class="langdiv flex items-center disabled-lang-select">
+      <span class="mob-lang-img flex items-center mx-2 mt-[10px]" role="img" aria-label="Language" title="Language"
         [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
-        [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'"></span>
-      <mat-select matNativeControl panelClass="custom-langselect" [ngModel]="selectedLanguage()" [disabled]="true"
-        (ngModelChange)="selectLanguage($event)" class="language-select">
+        [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'"
+        [style.pointer-events]="'none'"></span>
+      <mat-menu #language="matMenu" xPosition="before">
         @for (lang of multiLang(); track lang.key) {
         @if (lang.active) {
-        <mat-option [value]="lang.key" [class.checkmark]="lang.key === selectedLanguage()">
-          {{ lang?.key?.toUpperCase() }}
-        </mat-option>
+        <button mat-menu-item class="px-3" (click)="selectLanguage(lang.key)">
+          <div class="language-options" [class.checkmark]="lang.key === selectedLanguage()"
+            [class.active]="lang.key === selectedLanguage()">
+            {{ lang.value }}
+          </div>
+        </button>
         }
         }
-      </mat-select>
-    </mat-form-field>
-    }
-  </li>
+      </mat-menu>
 
-  } -->
+      @if (showLangDropdown()) {
+      <mat-form-field class="custom-lang">
+        <span class="lang-img mr-1 mt-1" role="img" aria-label="Language" title="Language"
+          [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
+          [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'"></span>
+        <mat-select matNativeControl panelClass="custom-langselect" [ngModel]="selectedLanguage()" [disabled]="true"
+          (ngModelChange)="selectLanguage($event)" class="language-select">
+          @for (lang of multiLang(); track lang.key) {
+          @if (lang.active) {
+          <mat-option [value]="lang.key" [class.checkmark]="lang.key === selectedLanguage()">
+            {{ lang?.key?.toUpperCase() }}
+          </mat-option>
+          }
+          }
+        </mat-select>
+      </mat-form-field>
+      }
+    </li>
+
+    } -->
 
 
 
@@ -90,16 +90,19 @@
   }
 
   @if (item()?.type === 'adikarmayogiLangSelect') {
-  <li class="adilangdiv flex items-center" [ngClass]="isTranslating ? ' disabled-lang-select':''">
+  <li class="adilangdiv flex items-center" [class.lang-translating]="isTranslating()">
 
-    <span class="mob-lang-img flex items-center mx-2 mt-[10px]" role="img" aria-label="Language" title="Language"
-      [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
-      [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'" [style.pointer-events]="'none'">
-    </span>
+    <button type="button" class="mob-lang-btn" aria-label="Language" title="Language" [matMenuTriggerFor]="language"
+      [disabled]="isTranslating()">
+      <span class="mob-lang-img flex items-center mx-2 mt-[10px]" aria-hidden="true"
+        [style.mask-image]="'url(/assets/icons/top-nav/translate_icon.svg)'"
+        [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'">
+      </span>
+    </button>
 
     <mat-menu #language="matMenu" xPosition="before">
-      @for (lang of translationLanguages; track lang.code) {
-      <button mat-menu-item class="px-3" [disabled]="isTranslating" (click)="onLanguageChange(lang.code)">
+      @for (lang of adivaniTranslationService.translationLanguages; track lang.code) {
+      <button mat-menu-item class="px-3" [disabled]="isTranslating()" (click)="onLanguageChange(lang.code)">
 
         <div class="language-options" [class.checkmark]="lang.code === adivaniCurrentLanguage"
           [class.active]="lang.code === adivaniCurrentLanguage">
@@ -116,7 +119,7 @@
         [style.-webkit-mask-image]="'url(/assets/icons/top-nav/translate_icon_dark.svg)'">
       </span>
 
-      <mat-select panelClass="custom-langselect" [ngModel]="adivaniCurrentLanguage" [disabled]="isTranslating"
+      <mat-select panelClass="custom-langselect" [ngModel]="adivaniCurrentLanguage" [disabled]="isTranslating()"
         (ngModelChange)="onLanguageChange($event)" class="language-select">
 
         @for (lang of translationLanguages; track lang.code) {
@@ -147,8 +150,8 @@
     matTooltip="{{ themeSvc.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode' }}"
     class="theme-toggle-btn flex items-center">
     <!-- <button mat-icon-button (click)="themeSvc.toggleTheme()" aria-label="Toggle theme">
-      <mat-icon>{{ themeSvc.isDark ? 'brightness_7' : 'brightness_4' }}</mat-icon>
-    </button> -->
+        <mat-icon>{{ themeSvc.isDark ? 'brightness_7' : 'brightness_4' }}</mat-icon>
+      </button> -->
     <span class="icon-svg w-5 h-5" (click)="themeSvc.toggleTheme()"
       [style.mask-image]="'url(/assets/icons/hubs-v2/' + (themeSvc.isDark ? 'light_mode' : 'dark_mode') + '.svg)'"
       [style.-webkit-mask-image]="'url(/assets/icons/hubs-v2/' + (themeSvc.isDark ? 'light_mode' : 'dark_mode') + '.svg)'"></span>

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core'
+import { Injectable, NgZone, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { timeout } from 'rxjs/operators'
 
@@ -51,7 +51,11 @@ export class AdivaniTranslationService {
 
   private translationCache = new Map<string, string>();
   private originalTextMap = new Map<Text, string>();
+  private writtenTextMap = new Map<Text, string>()
   private translationVersion = 0;
+  private readonly requestTimeoutMs = 15000
+  /** Stop a run when the API keeps failing, instead of trying every string */
+  private readonly maxConsecutiveFailures = 5
 
   private readonly excludedTags = [
     'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE',
@@ -60,15 +64,25 @@ export class AdivaniTranslationService {
   ];
 
   private readonly concurrentRequests = 3;
+  private zone = inject(NgZone)
   constructor(
     private http: HttpClient,
   ) { }
+
+  nextVersion(): number {
+    this.translationVersion += 1
+    return this.translationVersion
+  }
+
+  isCurrentVersion(version: number): boolean {
+    return version === this.translationVersion
+  }
 
   private extractTextNodes(root: HTMLElement): {
     node: Text
     originalText: string
   }[] {
-
+    const visibility = new Map<Element, boolean>()
     const walker = document.createTreeWalker(
       root,
       NodeFilter.SHOW_TEXT,
@@ -93,20 +107,20 @@ export class AdivaniTranslationService {
 
           if (
             parent.closest(
-              '[data-no-translate], [contenteditable="true"], [nodtranslate], [custom-lang], [role="article"]'
+              'svg, [data-no-translate], [contenteditable="true"], [nodtranslate], [custom-lang], [role="article"]'
             )
             || this.EXCLUDED_TAGS.includes(parent.tagName)
           ) {
             return NodeFilter.FILTER_REJECT
           }
 
-          const style = window.getComputedStyle(parent)
-
-          if (
-            style.display === 'none' ||
-            style.visibility === 'hidden' ||
-            parent.getClientRects().length === 0
-          ) {
+          if (!visibility.has(parent)) {
+            const style = window.getComputedStyle(parent)
+            visibility.set(parent, style.display !== 'none'
+              && style.visibility !== 'hidden'
+              && parent.getClientRects().length > 0)
+          }
+          if (!visibility.get(parent)) {
             return NodeFilter.FILTER_REJECT
           }
 
@@ -124,8 +138,9 @@ export class AdivaniTranslationService {
 
       const node = walker.currentNode as Text
 
-      if (!this.originalTextMap.has(node)) {
+      if (node.nodeValue !== this.writtenTextMap.get(node)) {
         this.originalTextMap.set(node, node.nodeValue || '')
+        this.writtenTextMap.delete(node)
       }
 
       nodes.push({
@@ -156,7 +171,7 @@ export class AdivaniTranslationService {
 
     const response = await this.http
       .post<any>(this.translationApiUrl, payload)
-      .pipe(timeout(70000))
+      .pipe(timeout(this.requestTimeoutMs))
       .toPromise()
 
     const translatedText = response?.translated_text
@@ -171,102 +186,71 @@ export class AdivaniTranslationService {
   }
 
 
-  public async translatePage(
-    targetLanguage: string,
-    version: number,
-    originalTextMap: any
-  ): Promise<void> {
+  /**
+   * Runs outside Angular: watching the page, the requests and the text updates
+   * don't need change detection, and running them inside it can freeze the page.
+   */
+  translatePage(targetLanguage: string, version: number): Promise<void> {
+    return this.zone.runOutsideAngular(() => this.runTranslation(targetLanguage, version))
+  }
 
-    // Synchronize version before waiting
-    this.translationVersion = version
+  public async runTranslation(
+    targetLanguage: string,
+    version: number
+  ): Promise<void> {
 
     try {
 
-      console.log('[Adivaani] Waiting for page content...')
-
       // Wait until DOM changes stop
-      await this.waitForDOMStability(2000, 15000)
+      await this.waitForDOMStability(1000, 10000)
 
       // Stop if another language was selected
       if (version !== this.translationVersion) {
         return
       }
 
-      this.originalTextMap = originalTextMap
 
       // Extract text only after page content is ready
       const textNodes = this.extractTextNodes(document.body)
 
-      console.log('[Adivaani] Page content ready')
-      console.log('[Adivaani] Total text nodes:', textNodes.length)
+      // Each distinct string is sent once and written into every node that shows it
+      const nodesByText = new Map<string, { node: Text, originalText: string }[]>()
+      textNodes.forEach(item => {
+        const key = item.originalText.trim()
+        const group = nodesByText.get(key)
+        if (group) {
+          group.push(item)
+        } else {
+          nodesByText.set(key, [item])
+        }
+      })
 
-      let completed = 0
-      let failed = 0
+      const texts = Array.from(nodesByText.keys())
       let index = 0
+      let consecutiveFailures = 0
 
       const worker = async (): Promise<void> => {
-
         while (
-          index < textNodes.length &&
-          version === this.translationVersion
+          index < texts.length &&
+          version === this.translationVersion &&
+          consecutiveFailures < this.maxConsecutiveFailures
         ) {
-
-          const currentIndex = index++
-          const item = textNodes[currentIndex]
-
-          if (!item.node.isConnected) {
-            continue
-          }
-
+          const text = texts[index]
+          index += 1
           try {
-
-            const translated = await this.translateText(
-              item.originalText.trim(),
-              targetLanguage
-            )
-
-            if (
-              item.node.isConnected &&
-              version === this.translationVersion
-            ) {
-
-              const leadingWhitespace =
-                item.originalText.match(/^\s*/)?.[0] || ''
-
-              const trailingWhitespace =
-                item.originalText.match(/\s*$/)?.[0] || ''
-
-              item.node.nodeValue =
-                leadingWhitespace +
-                translated +
-                trailingWhitespace
+            const translated = await this.translateText(text, targetLanguage)
+            consecutiveFailures = 0
+            if (version === this.translationVersion) {
+              (nodesByText.get(text) || []).forEach(item =>
+                this.writeTranslation(item.node, item.originalText, translated))
             }
-
-            completed++
-
-          } catch (error) {
-
-            failed++
-
-            console.error(
-              '[Adivaani] Translation failed:',
-              item.originalText,
-              error
-            )
+          } catch {
+            consecutiveFailures += 1
           }
-
-          console.log(
-            `[Adivaani] Progress: ${completed + failed}/${textNodes.length}`
-          )
         }
       }
 
-      await Promise.all(
-        Array.from(
-          { length: this.concurrentRequests },
-          () => worker()
-        )
-      )
+      await Promise.all(Array.from({ length: this.concurrentRequests }, () => worker()))
 
     } finally {
 
@@ -323,5 +307,28 @@ export class AdivaniTranslationService {
       maxWaitTimer = setTimeout(finish, maxWait)
 
     })
+  }
+
+  /** Puts the English back, but only where the text is still the translation this service wrote. */
+  restoreOriginalText(): void {
+    this.writtenTextMap.forEach((written, node) => {
+      if (node.isConnected && node.nodeValue === written) {
+        node.nodeValue = this.originalTextMap.get(node) || written
+      }
+    })
+    this.writtenTextMap.clear()
+  }
+
+  private writeTranslation(node: Text, originalText: string, translated: string): void {
+    const expected = this.writtenTextMap.has(node) ? this.writtenTextMap.get(node) : originalText
+    // Skip nodes that were removed, or that Angular changed while the request was running
+    if (!node.isConnected || node.nodeValue !== expected) {
+      return
+    }
+    const leadingWhitespace = (originalText.match(/^\s*/) || [''])[0]
+    const trailingWhitespace = (originalText.match(/\s*$/) || [''])[0]
+    const value = leadingWhitespace + translated + trailingWhitespace
+    node.nodeValue = value
+    this.writtenTextMap.set(node, value)
   }
 }

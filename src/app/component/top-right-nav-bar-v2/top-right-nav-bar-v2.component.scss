@@ -392,3 +392,20 @@ $kw-icon: 32px;
     --kw-badge-ring: rgba(255, 255, 255, 0.16);
   }
 }
+
+.mob-lang-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.lang-translating {
+  opacity: 0.7;
+  cursor: progress;
+}
