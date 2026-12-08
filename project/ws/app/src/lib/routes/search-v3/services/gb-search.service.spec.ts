@@ -1,5 +1,12 @@
 import { of } from 'rxjs'
-import { SearchV4Request, SearchPeoplesRequest, SearchCommunitiesRequest, SearchExternalRequest, SearchNLP } from '../models/search-v3.model'
+import {
+  SearchV4Request,
+  SearchPeoplesRequest,
+  SearchCommunitiesRequest,
+  SearchExternalRequest,
+  SearchNLP,
+  SearchJourneySection,
+} from '../models/search-v3.model'
 
 // `gb-search.service.ts` pulls SEARCH_SORT_DROPDOWN in from the `@ws/author` barrel, which in turn
 // drags in unrelated modules with broken non-relative imports that Jest cannot resolve. Mocking the
@@ -162,8 +169,25 @@ describe('GbSearchService (No TestBed)', () => {
     it('should post to the provided override url', async () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'v4-override' }) })
       const req = new SearchV4Request([])
-      await service.searchCoursesv4(req, '/custom-v4')
-      expect(mockHttp.post).toHaveBeenCalledWith('/custom-v4', expect.objectContaining({ request: expect.objectContaining({ cdata: journeyCdata }) }))
+      await service.searchCoursesv4(req, undefined, '/custom-v4')
+      expect(mockHttp.post).toHaveBeenCalledWith('/custom-v4', req)
+    })
+
+    it('should send the section cdata in the request when a journey section is given', async () => {
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'v4' }) })
+      const req = new SearchV4Request([])
+      await service.searchCoursesv4(req, SearchJourneySection.Events)
+      const [, body] = mockHttp.post.mock.calls[0]
+      expect(body.request.cdata).toEqual({ id: 'search-id', type: 'global-search-events' })
+    })
+
+    it('should not send cdata when no journey section is given', async () => {
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'v4' }) })
+      const req = new SearchV4Request([])
+      await service.searchCoursesv4(req)
+      const [, body] = mockHttp.post.mock.calls[0]
+      expect(body.request.cdata).toBeUndefined()
+      expect(mockSearchJourneySvc.getCdata).not.toHaveBeenCalled()
     })
   })
 
@@ -173,22 +197,23 @@ describe('GbSearchService (No TestBed)', () => {
       const req = new SearchV4Request([])
       const result = await service.searchCoursesv5(req)
       expect(mockDomainConfSvc.getApiUrl).toHaveBeenCalledWith('search', 'searchV5', expect.any(String))
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), req)
       expect(result).toEqual({ result: 'v5' })
     })
 
     it('should post to the provided override url', async () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'v5-override' }) })
       const req = new SearchV4Request([])
-      await service.searchCoursesv5(req, '/custom-v5')
-      expect(mockHttp.post).toHaveBeenCalledWith('/custom-v5', expect.objectContaining({ request: expect.objectContaining({ cdata: journeyCdata }) }))
+      await service.searchCoursesv5(req, SearchJourneySection.Content, '/custom-v5')
+      expect(mockHttp.post).toHaveBeenCalledWith('/custom-v5', expect.objectContaining({ request: expect.objectContaining({ cdata: expect.any(Object) }) }))
     })
 
-    it('should send the search journey cdata without mutating the request', async () => {
+    it('should send the content section cdata without mutating the request', async () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'v5' }) })
       const req = new SearchV4Request([])
-      await service.searchCoursesv5(req)
+      await service.searchCoursesv5(req, SearchJourneySection.Content)
       const [, body] = mockHttp.post.mock.calls[0]
-      expect(body.request).toEqual({ ...req.request, cdata: journeyCdata })
+      expect(body.request).toEqual({ ...req.request, cdata: { id: 'search-id', type: 'global-search-content' } })
       expect((req.request as any).cdata).toBeUndefined()
     })
   })
@@ -253,6 +278,15 @@ describe('GbSearchService (No TestBed)', () => {
       expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), { request: req })
       expect(result).toEqual({ result: 'people' })
     })
+
+    it('should send the people section cdata inside the request', async () => {
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'people' }) })
+      const req = new SearchPeoplesRequest()
+      await service.searchConnections(req, SearchJourneySection.People)
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), {
+        request: { ...req, cdata: { id: 'search-id', type: 'global-search-people' } },
+      })
+    })
   })
 
   describe('searchCommunity', () => {
@@ -260,7 +294,18 @@ describe('GbSearchService (No TestBed)', () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'community' }) })
       const req = new SearchCommunitiesRequest([])
       const result = await service.searchCommunity(req)
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), req)
       expect(result).toEqual({ result: 'community' })
+    })
+
+    it('should send the communities section cdata in the body', async () => {
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'community' }) })
+      const req = new SearchCommunitiesRequest([])
+      await service.searchCommunity(req, SearchJourneySection.Communities)
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), {
+        ...req,
+        cdata: { id: 'search-id', type: 'global-search-communities' },
+      })
     })
   })
 
@@ -270,7 +315,17 @@ describe('GbSearchService (No TestBed)', () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'resource' }) })
       const req = new SearchV4Request([])
       const result = await service.searchResource(req)
+      expect(mockHttp.post).toHaveBeenCalledWith('/resource-url', req)
       expect(result).toEqual({ result: 'resource' })
+    })
+
+    it('should send the amrit gyan kosh section cdata in the request', async () => {
+      mockDomainConfSvc.getApiUrl.mockReturnValue('/resource-url')
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'resource' }) })
+      const req = new SearchV4Request([])
+      await service.searchResource(req, SearchJourneySection.AmritGyanKosh)
+      const [, body] = mockHttp.post.mock.calls[0]
+      expect(body.request.cdata).toEqual({ id: 'search-id', type: 'global-search-amrit-gyam-kosh' })
     })
 
     it('should resolve null when url is not configured', async () => {
@@ -387,7 +442,18 @@ describe('GbSearchService (No TestBed)', () => {
       mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'external' }) })
       const req = new SearchExternalRequest([])
       const result = await service.searchExternalContent(req)
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), req)
       expect(result).toEqual({ result: 'external' })
+    })
+
+    it('should send the marketplace section cdata in the body', async () => {
+      mockHttp.post.mockReturnValue({ toPromise: jest.fn().mockResolvedValue({ result: 'external' }) })
+      const req = new SearchExternalRequest([])
+      await service.searchExternalContent(req, SearchJourneySection.Marketplace)
+      expect(mockHttp.post).toHaveBeenCalledWith(expect.any(String), {
+        ...req,
+        cdata: { id: 'search-id', type: 'global-search-marketplace' },
+      })
     })
   })
 

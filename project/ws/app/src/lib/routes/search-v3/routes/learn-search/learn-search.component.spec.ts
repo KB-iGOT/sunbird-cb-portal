@@ -712,10 +712,32 @@ describe('LearnSearchComponent (No TestBed)', () => {
       component.applyTelemetry({ identifier: 'event-1' }, 2, component.resultCardCategory.Events)
       expect(mockSearchJourneySvc.setClickedContent).toHaveBeenCalledWith('event-1')
       expect(mockEvents.raiseInteractTelemetry).toHaveBeenCalledWith(
-        expect.objectContaining({ subType: 'search-result-card-events-3', id: 'event-1' }),
+        expect.objectContaining({
+          subType: 'search-result-card',
+          id: 'event-1',
+          extra: { section: 'events', position: 3 },
+        }),
         expect.anything(),
         { module: 'Search' },
         [{ id: 'search-id', type: 'global-search' }],
+      )
+    })
+
+    it.each([
+      ['Courses', 'content'],
+      ['Peoples', 'people'],
+      ['Communities', 'communities'],
+      ['Resources', 'resources'],
+      ['ExternalContents', 'external-content'],
+    ])('sends the %s result click as the %s section', (category, section) => {
+      const component = createComponent({})
+      component.isGlobalSearch.set(true)
+      component.applyTelemetry({ identifier: 'c1' }, 0, (component.resultCardCategory as any)[category])
+      expect(mockEvents.raiseInteractTelemetry).toHaveBeenCalledWith(
+        expect.objectContaining({ subType: 'search-result-card', extra: { section, position: 1 } }),
+        expect.anything(),
+        { module: 'Search' },
+        expect.any(Array),
       )
     })
 

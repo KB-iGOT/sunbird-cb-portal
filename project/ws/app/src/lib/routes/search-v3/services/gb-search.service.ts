@@ -10,6 +10,7 @@ import { SearchApiService } from '../../search/apis/search-api.service'
 import {
   SearchCommunitiesRequest,
   SearchExternalRequest,
+  SearchJourneySection,
   SearchNLP,
   SearchPeoplesRequest,
   SearchV4Request,
@@ -103,16 +104,24 @@ export class GbSearchService {
     return Promise.resolve([])
   }
 
-  searchCoursesv4(params: SearchV4Request, apiUrl?: string): Promise<any> {
-    const updatedParams = { ...params, request: { ...params.request, cdata: this.searchJourneySvc.getCdata() } }
+  searchCoursesv4(params: SearchV4Request, journeySection?: SearchJourneySection, apiUrl?: string): Promise<any> {
+    const updatedParams = journeySection
+      ? { ...params, request: { ...params.request, cdata: this.journeyCdata(journeySection) } }
+      : params
     const url = apiUrl || this.domainConfSvc.getApiUrl('search', 'searchV4', DEFAULT_API_ENDPOINTS.SEARCH_V4)
     return this.http.post(url, updatedParams).toPromise()
   }
 
-  searchCoursesv5(params: SearchV4Request, apiUrl?: string): Promise<any> {
-    const updatedParams = { ...params, request: { ...params.request, cdata: this.searchJourneySvc.getCdata() } }
+  searchCoursesv5(params: SearchV4Request, journeySection?: SearchJourneySection, apiUrl?: string): Promise<any> {
+    const updatedParams = journeySection
+      ? { ...params, request: { ...params.request, cdata: this.journeyCdata(journeySection) } }
+      : params
     const url = apiUrl || this.domainConfSvc.getApiUrl('search', 'searchV5', DEFAULT_API_ENDPOINTS.SEARCH_V5)
     return this.http.post(url, updatedParams).toPromise()
+  }
+
+  private journeyCdata(journeySection: SearchJourneySection) {
+    return { id: this.searchJourneySvc.getCdata().id, type: journeySection }
   }
 
   searchVolunteerCourses(params: SearchV4Request): Promise<any> {
@@ -136,24 +145,29 @@ export class GbSearchService {
     return this.http.post<any>(url, formBody)
   }
 
-  searchConnections(params: SearchPeoplesRequest): Promise<any> {
+  searchConnections(params: SearchPeoplesRequest, journeySection?: SearchJourneySection): Promise<any> {
+    const updatedParams = journeySection ? { ...params, cdata: this.journeyCdata(journeySection) } : params
     const url = this.domainConfSvc.getApiUrl('search', 'people', DEFAULT_API_ENDPOINTS.SEARCH_PEOPLE)
     return this.http
-      .post(url, { request: params })
+      .post(url, { request: updatedParams })
       .toPromise()
   }
 
-  searchCommunity(params: SearchCommunitiesRequest): Promise<any> {
+  searchCommunity(params: SearchCommunitiesRequest, journeySection?: SearchJourneySection): Promise<any> {
+    const updatedParams = journeySection ? { ...params, cdata: this.journeyCdata(journeySection) } : params
     const url = this.domainConfSvc.getApiUrl('search', 'community', DEFAULT_API_ENDPOINTS.SEARCH_COMMUNITY)
-    return this.http.post(url, params).toPromise()
+    return this.http.post(url, updatedParams).toPromise()
   }
 
-  searchResource(params: SearchV4Request): Promise<any> {
+  searchResource(params: SearchV4Request, journeySection?: SearchJourneySection): Promise<any> {
     const url = this.domainConfSvc.getApiUrl('search', 'searchV6', DEFAULT_API_ENDPOINTS.SEARCH_V6)
     if (!url) {
       return Promise.resolve(null)
     }
-    return this.http.post(url, params).toPromise()
+    const updatedParams = journeySection
+      ? { ...params, request: { ...params.request, cdata: this.journeyCdata(journeySection) } }
+      : params
+    return this.http.post(url, updatedParams).toPromise()
   }
 
   nlpSearch(params: SearchNLP): Promise<any> {
@@ -204,9 +218,10 @@ export class GbSearchService {
     return this.http.post(`${baseUrl}`, request)
   }
 
-  searchExternalContent(params: SearchExternalRequest): Promise<any> {
+  searchExternalContent(params: SearchExternalRequest, journeySection?: SearchJourneySection): Promise<any> {
+    const updatedParams = journeySection ? { ...params, cdata: this.journeyCdata(journeySection) } : params
     const url = this.domainConfSvc.getApiUrl('search', 'externalContent', DEFAULT_API_ENDPOINTS.SEARCH_EXT_CONTENT)
-    return this.http.post(url, params).toPromise()
+    return this.http.post(url, updatedParams).toPromise()
   }
 
   exploreContent() {

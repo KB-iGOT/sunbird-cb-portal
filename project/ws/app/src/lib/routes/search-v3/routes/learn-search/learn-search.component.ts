@@ -32,6 +32,7 @@ import {
   SearchConstantLocalStorage,
   SearchEventfacet,
   SearchEventFields,
+  SearchJourneySection,
   SearchPeoplesRequest,
   SearchV4Request,
   SortType,
@@ -59,13 +60,15 @@ export enum SearchResultCardCategory {
   ExternalContents = 'external-contents',
 }
 
-const SEARCH_RESULT_CARD_SUBTYPE: { [key in SearchResultCardCategory]: string } = {
-  [SearchResultCardCategory.Courses]: 'search-result-card-content',
-  [SearchResultCardCategory.Events]: 'search-result-card-events',
-  [SearchResultCardCategory.Peoples]: 'search-result-card-people',
-  [SearchResultCardCategory.Communities]: 'search-result-card-communities',
-  [SearchResultCardCategory.Resources]: 'search-result-card-resources',
-  [SearchResultCardCategory.ExternalContents]: 'search-result-card-external-content',
+const SEARCH_RESULT_CARD_SUBTYPE = 'search-result-card'
+
+const SEARCH_RESULT_CARD_SECTION: { [key in SearchResultCardCategory]: string } = {
+  [SearchResultCardCategory.Courses]: 'content',
+  [SearchResultCardCategory.Events]: 'events',
+  [SearchResultCardCategory.Peoples]: 'people',
+  [SearchResultCardCategory.Communities]: 'communities',
+  [SearchResultCardCategory.Resources]: 'resources',
+  [SearchResultCardCategory.ExternalContents]: 'external-content',
 }
 
 const ZERO_RESULT_CATEGORY_LABELS: { [key in SearchResultCardCategory]: string } = {
@@ -403,8 +406,12 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     this.events.raiseInteractTelemetry(
       {
         type: 'click',
-        subType: SEARCH_RESULT_CARD_SUBTYPE[category] + `-${i + 1}`,
+        subType: SEARCH_RESULT_CARD_SUBTYPE,
         id: content.identifier || '',
+        extra: {
+          section: SEARCH_RESULT_CARD_SECTION[category],
+          position: i + 1,
+        },
       },
       {
         id: correctedQuery || actualQuery,
@@ -481,7 +488,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     }
     this.searchRequestCourse.request.query = this.statedata?.param
 
-    const result = await this.searchV3Service.searchCoursesv5(this.searchRequestCourse)
+    const result = await this.searchV3Service.searchCoursesv5(this.searchRequestCourse, SearchJourneySection.Content)
 
     let enrichedContent: any[] = []
     if (result.result && result.result.content && Array.isArray(result.result.content)) {
@@ -561,7 +568,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     this.searchRequestEvents.request.query = this.statedata?.param || ''
     // this.searchRequestEvents['request']['offset'] = 0
     const result = await this.searchV3Service.searchCoursesv4(
-      this.searchRequestEvents
+      this.searchRequestEvents,
+      SearchJourneySection.Events
     )
     if (result.result && result.result?.Event) {
       this.eventsSearchResults = result.result?.Event || []
@@ -581,7 +589,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
 
     this.searchRequestPeoples.query = this.statedata?.param || ''
     const result = await this.searchV3Service.searchConnections(
-      this.searchRequestPeoples
+      this.searchRequestPeoples,
+      SearchJourneySection.People
     )
 
     if (result && result.result && result.result?.response?.content) {
@@ -610,7 +619,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
       delete this.searchRequestEvents.request.filters?.courseCategory
     this.searchRequestResources.request.query = this.statedata?.param || ''
     const result = await this.searchV3Service.searchResource(
-      this.searchRequestResources
+      this.searchRequestResources,
+      SearchJourneySection.AmritGyanKosh
     )
     if (result && result.result && result.result?.content) {
       this.resourcesSearchResults = result.result?.content || []
@@ -631,7 +641,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     const result = await this.searchV3Service
-      .searchCommunity(this.searchRequestCommunities)
+      .searchCommunity(this.searchRequestCommunities, SearchJourneySection.Communities)
       .catch(() => {
         return {
           result: { search_results: { data: [], totalCount: 0, facets: {} } },
@@ -661,7 +671,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   async searchExternalContents() {
     this.searchRequestExternal.searchString = this.statedata?.param || ''
     const result = await this.searchV3Service
-      .searchExternalContent(this.searchRequestExternal)
+      .searchExternalContent(this.searchRequestExternal, SearchJourneySection.Marketplace)
       .catch(() => {
         return {
           data: [], totalCount: 0, facets: {},
