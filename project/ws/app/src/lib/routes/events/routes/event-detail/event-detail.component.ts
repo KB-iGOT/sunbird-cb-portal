@@ -24,10 +24,10 @@ import { of } from 'rxjs'
 /* tslint:enable */
 
 @Component({
-    selector: 'ws-app-event-detail',
-    templateUrl: './event-detail.component.html',
-    styleUrls: ['./event-detail.component.scss'],
-    standalone: false
+  selector: 'ws-app-event-detail',
+  templateUrl: './event-detail.component.html',
+  styleUrls: ['./event-detail.component.scss'],
+  standalone: false
 })
 export class EventDetailComponent implements OnInit {
   @ViewChild('toastSuccess', { static: true }) toastSuccess!: ElementRef<any>
@@ -135,6 +135,11 @@ export class EventDetailComponent implements OnInit {
     return types.some((item: unknown) => String(item).trim().toLowerCase() === type)
   }
 
+  get isCertificateRequired(): boolean {
+    const certificateRequired = this.eventData?.certificateRequired
+    return typeof certificateRequired === 'string' && certificateRequired.trim().toLowerCase() === 'yes'
+  }
+
   get isenrollFlow() {
     if (this.eventData && this.enrollFlowItems && this.enrollFlowItems.length) {
       return this.eventData.resourceType && this.enrollFlowItems.includes(this.eventData.resourceType)
@@ -208,9 +213,6 @@ export class EventDetailComponent implements OnInit {
       if (this.eventData.competencies_v6) {
         this.loadCompetencies()
       }
-      /* tslint:disable */
-      console.log(this.eventSvc)
-      /* tslint:enable */
       const creatordata = this.eventData.creatorDetails
       const str = creatordata.replace(/\\/g, '')
       if (str.length > 0) {

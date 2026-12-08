@@ -36,7 +36,6 @@ import {
   ValueService,
   UtilityService,
   EventService,
-  SearchJourneyService,
   WsEvents,
   // NsInstanceConfig,
 } from '@sunbird-cb/utils-v2'
@@ -72,7 +71,6 @@ import * as _ from 'lodash'
 const ACHIEVEMENT_SECTION_ID = 'achievement-section'
 // Breathing room left above the heading so it does not sit flush against the top edge
 const ACHIEVEMENT_SCROLL_GAP = 12
-
 @Component({
   selector: 'ws-root',
   templateUrl: './root.component.html',
@@ -133,9 +131,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
   // drawer (see isOverlayMode in sb-uic-dynamic-sidebar), so opening it must leave the header
   // and main content exactly where they are instead of reflowing them.
   sidebarPushesContent = computed(() => this.hasHomeLayout() && this.leftNavBarIsOpen())
-
   independenceDayBanner: any
-
   constructor(
     private router: Router,
     private route: ActivatedRoute,
@@ -164,7 +160,6 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     private readonly breakpointObserver: BreakpointObserver,
     private readonly enrollmentSummaryState: EnrollmentSummaryStateService,
     private formConfigSvc: FormConfigService,
-    private searchJourneySvc: SearchJourneyService,
   ) {
     effect(() => {
       if (this.leftNavBarIsOpen()) {
@@ -290,6 +285,16 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     return this.navBarRequired &&
       !this.hideHeaderAndFooter &&
       this.domainConfSvc.isConfigEnabled('components.header', 'enabled')
+  }
+
+  /**
+   * Jago (Ministry of Tribal Affairs assistant) is opt-in per tenant: it shows only when the
+   * global-web form config sets featureFlags.jagochatbot to true. isConfigEnabled() is not used
+   * because it treats a missing key as enabled, which would show Jago on every tenant.
+   */
+  get showJagoChatbot(): boolean {
+    const featureFlags = this.domainConfSvc.getGlobalConfig().featureFlags
+    return !this.hideHeaderAndFooter && !!featureFlags && featureFlags.jagochatbot === true
   }
 
   @ViewChild('previewContainer', { read: ViewContainerRef, static: true })
@@ -615,17 +620,14 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
           && queryParams?.tab !== 'explore-content'
         const data = isGlobalSearch && queryParams?.q
           ? this.buildSearchImpressionData(pageContext, queryParams)
-          : { pageContext, ...this.getContentPageJourneyCdata(event.urlAfterRedirects) }
+          : { pageContext }
         const objectType = _.get(this.route.snapshot, 'queryParams.primaryCategory', '')
         this.raiseAppStartTelemetry()
-        const skipImpression = (this.router.currentNavigation()?.extras.info as any)?.skipImpression
-        if (!skipImpression) {
-          if (data.pageContext.pageId && data.pageContext.module) {
-            this.telemetrySvc.sendEmptyObjectForNextImpression()
-            this.telemetrySvc.impression(data, objectType)
-          } else {
-            this.telemetrySvc.impression()
-          }
+        if (data.pageContext.pageId && data.pageContext.module) {
+          this.telemetrySvc.sendEmptyObjectForNextImpression()
+          this.telemetrySvc.impression(data, objectType)
+        } else {
+          this.telemetrySvc.impression()
         }
         this.currentRouteData = []
         this.activeMenu = localStorage.getItem('activeMenu')
@@ -665,14 +667,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
       },
       tags: queryParams.category ? queryParams.category.split(',') : [],
       edata: { type: 'page' },
-      cdata: [this.searchJourneySvc.getCdata()],
     }
-  }
-
-  private getContentPageJourneyCdata(url: string | undefined) {
-    const contentId = /^\/app\/(?:toc\/(?:ext\/)?|event-hub\/home\/)([^/?#]+)/.exec(url || '')?.[1]
-    const cdata = contentId ? this.searchJourneySvc.getCdataForContent(contentId) : null
-    return cdata ? { cdata: [cdata] } : null
   }
 
   setAchivements() {

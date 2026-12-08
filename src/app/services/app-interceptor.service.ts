@@ -4,7 +4,7 @@ import { Observable, throwError } from 'rxjs'
 import { ConfigurationsService, AuthKeycloakService } from '@sunbird-cb/utils-v2'
 import { catchError, tap } from 'rxjs/operators'
 import { MatSnackBar } from '@angular/material/snack-bar'
-// import { NOTIFICATION_TIME } from '@sunbird-cb/collection' 
+// import { NOTIFICATION_TIME } from '@sunbird-cb/collection'
 // import 'rxjs/add/operator/do'
 
 @Injectable({
@@ -20,6 +20,9 @@ export class AppInterceptorService implements HttpInterceptor {
   ) { }
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    if (req.url.includes('adivaani.tribal.gov.in/api/translation/translate')) {
+      return next.handle(req)
+    }
     return this.handle(req, next).pipe(
       tap(event => {
         if (event instanceof HttpResponse) {
@@ -143,8 +146,8 @@ export class AppInterceptorService implements HttpInterceptor {
                   // new URL(..., origin) normalises both forms the backend may send -
                   // a bare path and a fully qualified URL - down to a comparable pathname.
                   if (error.error && error.error.redirectUrl
-                      && !location.pathname.startsWith(
-                        new URL(String(error.error.redirectUrl), localUrl).pathname)) {
+                    && !location.pathname.startsWith(
+                      new URL(String(error.error.redirectUrl), localUrl).pathname)) {
                     // tslint:disable-next-line: prefer-template
                     window.location.href = error.error.redirectUrl
                       + `?redirect_uri=${encodeURIComponent(localUrl.includes('localhost') ? pagePath : pageName)}`
