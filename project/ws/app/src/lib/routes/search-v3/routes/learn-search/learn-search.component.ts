@@ -15,6 +15,7 @@ import {
   EventService,
   IndexedDbService,
   MultilingualTranslationsService,
+  SearchJourneyService,
   UtilityService,
   ValueService,
 } from '@sunbird-cb/utils-v2'
@@ -31,6 +32,7 @@ import {
   SearchConstantLocalStorage,
   SearchEventfacet,
   SearchEventFields,
+  SearchJourneySection,
   SearchPeoplesRequest,
   SearchV4Request,
   SortType,
@@ -58,13 +60,15 @@ export enum SearchResultCardCategory {
   ExternalContents = 'external-contents',
 }
 
-const SEARCH_RESULT_CARD_SUBTYPE: { [key in SearchResultCardCategory]: string } = {
-  [SearchResultCardCategory.Courses]: 'search-result-card-content',
-  [SearchResultCardCategory.Events]: 'search-result-card-events',
-  [SearchResultCardCategory.Peoples]: 'search-result-card-people',
-  [SearchResultCardCategory.Communities]: 'search-result-card-communities',
-  [SearchResultCardCategory.Resources]: 'search-result-card-resources',
-  [SearchResultCardCategory.ExternalContents]: 'search-result-card-external-content',
+const SEARCH_RESULT_CARD_SUBTYPE = 'search-result-card'
+
+const SEARCH_RESULT_CARD_SECTION: { [key in SearchResultCardCategory]: string } = {
+  [SearchResultCardCategory.Courses]: 'content',
+  [SearchResultCardCategory.Events]: 'events',
+  [SearchResultCardCategory.Peoples]: 'people',
+  [SearchResultCardCategory.Communities]: 'communities',
+  [SearchResultCardCategory.Resources]: 'resources',
+  [SearchResultCardCategory.ExternalContents]: 'external-content',
 }
 
 const ZERO_RESULT_CATEGORY_LABELS: { [key in SearchResultCardCategory]: string } = {
@@ -207,7 +211,9 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     private indexedDbService: IndexedDbService,
     private utilitySvc: UtilityService,
     private contentDictionarySvc: ContentDictionaryService,
-    private enrolementDictionarySvc: EnrolementDictionaryService
+    private enrolementDictionarySvc: EnrolementDictionaryService,
+    private searchJourneySvc: SearchJourneyService,
+
   ) {
     if (localStorage.getItem('websiteLanguage')) {
       this.translate.setDefaultLang('en')
@@ -381,7 +387,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
           rollup: {},
           ver: content.version ? `${content.version}` : '',
         },
-        {}
+        {},
+        [this.searchJourneySvc.getCdata()]
       )
       return
     }
@@ -395,18 +402,24 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     // addInteractListener, which reads env from utilitySvc.routeData rather than the per-call
     // pageContext override). Safe to mutate: the next real navigation always resets it.
     this.utilitySvc.setRouteData([{ module: 'Search', pageId: 'app/globalsearch' }])
+    this.searchJourneySvc.setClickedContent(content.identifier || content.contentId || '')
     this.events.raiseInteractTelemetry(
       {
         type: 'click',
-        subType: SEARCH_RESULT_CARD_SUBTYPE[category] + `-${i + 1}`,
+        subType: SEARCH_RESULT_CARD_SUBTYPE,
         id: content.identifier || '',
+        extra: {
+          section: SEARCH_RESULT_CARD_SECTION[category],
+          position: i + 1,
+        },
       },
       {
         id: correctedQuery || actualQuery,
         type: isCorrected ? 'search-query-corrected' : 'search-query-not-corrected',
         rollup: { l1: actualQuery },
       },
-      { module: 'Search' }
+      { module: 'Search' },
+      [this.searchJourneySvc.getCdata()]
     )
   }
 
@@ -462,9 +475,11 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   async searchCourses() {
     if (this.searchRequestCourse && this.searchRequestCourse['request'] && Object.keys(this.searchRequestCourse['request']['filters'])) {
       if (this.searchRequestCourse['request']['filters']['courseCategory']?.length === 0) {
-        this.searchRequestCourse['request']['filters']['courseCategory'] = { "!=": ["pre enrolment assessment", "comprehensive assessment",
-                    "Baseline Assessment",
-                    "Endline Assessment"] }
+        this.searchRequestCourse['request']['filters']['courseCategory'] = {
+          "!=": ["pre enrolment assessment", "comprehensive assessment",
+            "Baseline Assessment",
+            "Endline Assessment"]
+        }
       }
       if (this.searchRequestCourse['request']['facets'] && this.searchRequestCourse['request']['facets'].length) {
         this.searchRequestCourse['request']['facets'] = _.uniq(this.searchRequestCourse['request']['facets'])
@@ -473,7 +488,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     }
     this.searchRequestCourse.request.query = this.statedata?.param
 
-    const result = await this.searchV3Service.searchCoursesv5(this.searchRequestCourse)
+    const result = await this.searchV3Service.searchCoursesv5(this.searchRequestCourse, SearchJourneySection.Content)
 
     let enrichedContent: any[] = []
     if (result.result && result.result.content && Array.isArray(result.result.content)) {
@@ -553,7 +568,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     this.searchRequestEvents.request.query = this.statedata?.param || ''
     // this.searchRequestEvents['request']['offset'] = 0
     const result = await this.searchV3Service.searchCoursesv4(
-      this.searchRequestEvents
+      this.searchRequestEvents,
+      SearchJourneySection.Events
     )
     if (result.result && result.result?.Event) {
       this.eventsSearchResults = result.result?.Event || []
@@ -573,7 +589,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
 
     this.searchRequestPeoples.query = this.statedata?.param || ''
     const result = await this.searchV3Service.searchConnections(
-      this.searchRequestPeoples
+      this.searchRequestPeoples,
+      SearchJourneySection.People
     )
 
     if (result && result.result && result.result?.response?.content) {
@@ -602,7 +619,8 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
       delete this.searchRequestEvents.request.filters?.courseCategory
     this.searchRequestResources.request.query = this.statedata?.param || ''
     const result = await this.searchV3Service.searchResource(
-      this.searchRequestResources
+      this.searchRequestResources,
+      SearchJourneySection.AmritGyanKosh
     )
     if (result && result.result && result.result?.content) {
       this.resourcesSearchResults = result.result?.content || []
@@ -623,7 +641,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     const result = await this.searchV3Service
-      .searchCommunity(this.searchRequestCommunities)
+      .searchCommunity(this.searchRequestCommunities, SearchJourneySection.Communities)
       .catch(() => {
         return {
           result: { search_results: { data: [], totalCount: 0, facets: {} } },
@@ -653,7 +671,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   async searchExternalContents() {
     this.searchRequestExternal.searchString = this.statedata?.param || ''
     const result = await this.searchV3Service
-      .searchExternalContent(this.searchRequestExternal)
+      .searchExternalContent(this.searchRequestExternal, SearchJourneySection.Marketplace)
       .catch(() => {
         return {
           data: [], totalCount: 0, facets: {},
@@ -819,6 +837,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async applySearchFilter(selectedFilters: { [key: string]: any }) {
+    this.searchJourneySvc.startJourney()
     if (Object.keys(selectedFilters).length === 1) {
       this.shouldReturnFromHere = true
     }
@@ -1507,6 +1526,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async onPageChange(event: PageChangeEmitter) {
+    this.searchJourneySvc.startJourney()
     // keep parent state in sync so the pagination keeps the selected page when re-rendered
     this.initialPaginationPage = event.currentPage
     this.initialPaginationSize = event.limit
@@ -1547,6 +1567,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async onChangeSortSearch(event: string) {
+    this.searchJourneySvc.startJourney()
     this.searchContentLoader = true
     this.searchSortFilter = event
     this.resetPagination()

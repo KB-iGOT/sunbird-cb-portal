@@ -82,6 +82,15 @@ export class SortBy {
   }
 }
 
+export enum SearchJourneySection {
+  Content = 'global-search-content',
+  Events = 'global-search-events',
+  People = 'global-search-people',
+  Marketplace = 'global-search-marketplace',
+  Communities = 'global-search-communities',
+  AmritGyanKosh = 'global-search-amrit-gyam-kosh',
+}
+
 export enum SearchCategory {
   All = '',
   Courses = 'courses',
