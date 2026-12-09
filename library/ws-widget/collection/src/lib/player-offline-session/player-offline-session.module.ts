@@ -11,6 +11,8 @@ import { MatInputModule } from '@angular/material/input'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatSliderModule } from '@angular/material/slider'
 import { MatToolbarModule } from '@angular/material/toolbar'
+import { WidgetResolverModule } from '@sunbird-cb/resolver'
+import { LiveInteractionPlayModule } from '@sunbird-cb/live-interaction'
 @NgModule({
     declarations: [PlayerOfflineSessionComponent],
     imports: [
@@ -26,6 +28,8 @@ import { MatToolbarModule } from '@angular/material/toolbar'
         BtnFullscreenModule,
         MatInputModule,
         AttendanceCardModule,
+        WidgetResolverModule,
+        LiveInteractionPlayModule,
     ],
     exports: [PlayerOfflineSessionComponent]
 })

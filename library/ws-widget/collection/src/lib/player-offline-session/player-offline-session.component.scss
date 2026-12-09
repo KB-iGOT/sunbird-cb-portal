@@ -1,44 +1,245 @@
-.offline-wrapper {
-    .content-header {
-        opacity: 1;
-        color: rgba(0,0,0,0.87);
-        font-size: 24px;
-        font-weight: 600;
-        font-style: normal;
-        letter-spacing: 0px;
-        text-align: left;
-        line-height: 36px;
+// learner offline session player (spec §3.2, Figma frame 2): stage + session details
+
+:host {
+    display: block;
+}
+
+.offline-player {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    text-align: left;
+}
+
+// ---- stage ----
+
+.stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 420px;
+    border-radius: 12px;
+    background: #f5f7fa;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+
+    &--player,
+    &--html,
+    &--liveInteraction {
+        justify-content: flex-start;
+        background: #ffffff;
     }
-    .content-description{
-        opacity: 1;
-        color: rgba(0,0,0,0.87);
-        font-family: "Lato-Regular";
-        font-size: 16px;
-        font-weight: 400;
-        font-style: normal;
-        letter-spacing: 0.25px;
-        text-align: left;
-        line-height: 24px;
-    }
-    .attach-block {
+
+    &--message {
         align-items: center;
-        justify-content: center;
-        display: flex;
-        flex-direction: column;
-        .attach-title {
-            margin:8px 0;
-        }
+        min-height: 320px;
+        padding: 32px 16px;
+        text-align: center;
+    }
+
+    .stage__icon {
+        width: 40px;
+        height: 40px;
+        font-size: 40px;
+        color: rgba(0, 0, 0, 0.4);
     }
 }
 
-.attach-link {
-    background: orange;
-    padding: 8px 35px;
-    border-radius: 20px;
-    color: #000 !important;
+.stage__placeholder,
+.stage__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 40px 16px;
+    text-align: center;
+}
+
+.stage__card {
+    margin: 40px auto;
+    padding: 32px 24px;
+    width: calc(100% - 32px);
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+}
+
+.stage__icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: #e8eef8;
+    color: #1b4ca1;
 
     .mat-icon {
-        vertical-align: middle;
+        width: 32px;
+        height: 32px;
+        font-size: 32px;
     }
 }
 
+.stage__heading {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+    color: rgba(0, 0, 0, 0.87);
+    word-break: break-word;
+}
+
+.stage__body {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: rgba(0, 0, 0, 0.6);
+    word-break: break-word;
+}
+
+.stage__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 8px 20px;
+    border-radius: 20px;
+    background: #1b4ca1;
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    text-decoration: none;
+
+    .mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #1b4ca1;
+        outline-offset: 2px;
+    }
+}
+
+.stage__player,
+.stage__player-host {
+    width: 100%;
+}
+
+.stage__player-host[data-player='playerYoutube'] {
+    background: #000000;
+}
+
+.stage--video {
+    background: #000000;
+}
+
+.stage__video {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+
+    video {
+        display: block;
+        width: 100%;
+        // fits the viewer's fixed 557px player box (less its padding), so the
+        // browser's controls bar stays visible without scrolling
+        max-height: 480px;
+        object-fit: contain;
+        background: #000000;
+    }
+}
+
+.stage__card--audio audio {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.stage__li {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px;
+}
+
+.stage__frame {
+    display: flex;
+    width: 100%;
+
+    iframe {
+        width: 100%;
+        height: 70vh;
+        min-height: 420px;
+        border: 0;
+        background: #ffffff;
+    }
+}
+
+// ---- session details under the stage ----
+
+.session-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.session-details__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+    color: rgba(0, 0, 0, 0.87);
+}
+
+.session-details__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: rgba(0, 0, 0, 0.6);
+
+    .session-details__type {
+        margin-right: 8px;
+        padding: 0 6px;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.6);
+        color: #ffffff;
+        font-size: 11px;
+        line-height: 18px;
+    }
+
+    .session-details__part + .session-details__part::before {
+        content: "\00B7";
+        padding: 0 6px;
+    }
+}
+
+.session-details__description {
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: rgba(0, 0, 0, 0.87);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+@media only screen and (max-width: 599px) {
+    .stage {
+        min-height: 260px;
+    }
+
+    .stage__frame iframe {
+        min-height: 300px;
+    }
+}

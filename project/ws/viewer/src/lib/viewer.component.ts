@@ -61,6 +61,7 @@ export class ViewerComponent implements OnInit, OnDestroy, AfterViewChecked {
   viewerHeaderSideBarToggleFlag = true
   isMobile = false
   contentMIMEType = ''
+  scrollPlayer = false
   handleBackFromPdfScormFullScreenFlag = false
   enrollmentList: any
   hierarchyData: any
@@ -182,6 +183,10 @@ export class ViewerComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   getContentData(e: any) {
+    // the offline-session player stacks stage + session details + attendance: keep the
+    // player box at its fixed height and scroll that content inside it
+    const routeData = e && e.activatedRoute && e.activatedRoute.snapshot && e.activatedRoute.snapshot.data
+    this.scrollPlayer = !!routeData && routeData.resourceType === 'offline-session'
     if (this.activatedRoute.snapshot.data && this.activatedRoute.snapshot.data['preAssessmentRead'] &&
       this.activatedRoute.snapshot.data['preAssessmentRead']['data'] &&
       this.activatedRoute.snapshot.data['preAssessmentRead']['data']['result'] &&

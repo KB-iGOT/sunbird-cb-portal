@@ -64,11 +64,13 @@ export class OfflineSessionComponent implements OnInit, OnDestroy {
       this.dataSubscription = this.activatedRoute.data.subscribe(
         async data => {
           this.offlineSessionData = data && data.content && data.content.data
+          // a new session: forget a previous "not available" until the batch is read again
+          this.widgetResolverOfflineSessionData.widgetData.sessionUnavailable = false
           if (this.alreadyRaised && this.oldData) {
             this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
           }
 
-          if (this.offlineSessionData && this.offlineSessionData.artifactUrl.indexOf('content-store') >= 0) {
+          if (this.offlineSessionData && (this.offlineSessionData.artifactUrl || '').indexOf('content-store') >= 0) {
             await this.setS3Cookie(this.offlineSessionData.identifier)
           }
           if (this.activatedRoute.snapshot.queryParams.collectionId) {
@@ -134,9 +136,15 @@ export class OfflineSessionComponent implements OnInit, OnDestroy {
   getSessionData(resolveData: any) {
     if (this.batchData && this.batchData.batchAttributes && this.batchData.batchAttributes.sessionDetails_v2) {
       const sessionData = this.batchData.batchAttributes.sessionDetails_v2.find((obj: any) => {
-        return obj.sessionId === this.activatedRoute.snapshot.params.resourceId
+        return obj && obj.sessionId === this.activatedRoute.snapshot.params.resourceId
 
       })
+      if (!sessionData) {
+        // no session with this id in the batch: say so instead of reading an undefined session
+        this.showSessionUnavailable(resolveData)
+        return
+      }
+      this.widgetResolverOfflineSessionData.widgetData.sessionUnavailable = false
       let userId
       if (this.configSvc.userProfile) {
         userId = this.configSvc.userProfile.userId || ''
@@ -179,9 +187,20 @@ export class OfflineSessionComponent implements OnInit, OnDestroy {
       }
       // calling initData to form the data
       this.initData(resolveData)
+    } else if (this.batchData) {
+      // the batch has no sessions at all
+      this.showSessionUnavailable(resolveData)
     }
   }
   // get session data  from batch api end
+
+  private showSessionUnavailable(resolveData: any) {
+    if (resolveData && resolveData.content && resolveData.content.data) {
+      resolveData.content.data['sessionData'] = null
+    }
+    this.widgetResolverOfflineSessionData.widgetData.sessionUnavailable = true
+    this.initData(resolveData)
+  }
 
   initData(data: any) {
     this.offlineSessionData = data && data.content && data.content.data
@@ -191,7 +210,7 @@ export class OfflineSessionComponent implements OnInit, OnDestroy {
       this.widgetResolverOfflineSessionData.widgetData.collectionId = ''
     }
     // tslint:disable-next-line
-    this.widgetResolverOfflineSessionData.widgetData.OfflineSessionUrl = this.generateUrl(this.offlineSessionData!.artifactUrl)
+    this.widgetResolverOfflineSessionData.widgetData.OfflineSessionUrl = this.generateUrl((this.offlineSessionData && this.offlineSessionData.artifactUrl) || '')
     this.widgetResolverOfflineSessionData.widgetData.disableTelemetry = true
     if (this.offlineSessionData) {
       this.widgetResolverOfflineSessionData.widgetData.identifier = this.offlineSessionData.identifier
