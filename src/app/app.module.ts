@@ -50,7 +50,7 @@ import { FooterSectionComponent } from './component/app-footer/footer-section/fo
 import { AppLogoComponent } from './component/app-logo/app-logo.component'
 import { NoDataComponent } from './component/no-data/no-data.component'
 import {
-  CardsModule, DynamicSidebarComponent, WIDGET_REGISTRATION_LIB_CONFIG,
+  CardsModule, DynamicSidebarComponent, JagoChatbotComponent, WIDGET_REGISTRATION_LIB_CONFIG,
 } from '@sunbird-cb/consumption'
 import { MatButtonModule } from '@angular/material/button'
 import { MatCardModule } from '@angular/material/card'
@@ -77,6 +77,7 @@ import { GuidedTourModule, GuidedTourService } from 'igot-cb-tour-guide'
 import { AppTourSharedModule } from './component/app-tour/app-tour-shared.module'
 import { learnerLiveInteractionProviders } from './live-interaction/learner-li.providers'
 import { LiveInteractionPlayModule } from '@sunbird-cb/live-interaction'
+import { AdivaniTranslationService } from './services/adivani-translation.service'
 // @Injectable()
 // export class HammerConfig extends GestureConfig {
 //   buildHammer(element: HTMLElement) {
@@ -149,6 +150,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     PipeOrderByModule,
     PipeSafeSanitizerModule,
     AppChatbotModule,
+    JagoChatbotComponent,
     DynamicSidebarComponent,
     HeaderV2Component,
     NoConnectionV2Component,
@@ -210,6 +212,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     AccessControlService,
     ApiService,
     DomainConfService,
+    AdivaniTranslationService,
     {
       provide: APP_BASE_HREF,
       useFactory: getBaseHref,

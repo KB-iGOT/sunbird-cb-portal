@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, input, effect } from '@angular/core'
+import { Component, OnInit, OnDestroy, NgZone, inject, signal, computed, input, effect, afterNextRender } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -11,7 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { Router } from '@angular/router'
+import { Router, NavigationEnd } from '@angular/router'
 import { SafeHtml } from '@angular/platform-browser'
 import { Subscription } from 'rxjs'
 
@@ -32,6 +32,8 @@ import { environment } from '../../../environments/environment'
 import { NotificationDropdownModule } from '@sunbird-cb/notification'
 import { WidgetResolverModule } from '@sunbird-cb/resolver'
 
+import { AdivaniTranslationService } from '../../services/adivani-translation.service'
+import { filter } from 'rxjs/operators'
 @Component({
   selector: 'ws-top-right-nav-bar-v2',
   standalone: true,
@@ -114,11 +116,30 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
   private utilitySvc = inject(UtilityService)
   private telemetrySvc = inject(TelemetryService)
   private commonDataSvc = inject(CommonDataService)
-
+  private zone = inject(NgZone)
   private dialogRef: any
   private subs: Subscription[] = []
-
-  constructor() {
+  currentLanguage: string = 'en'
+  adivaniCurrentLanguage: any = 'eng'
+  baseURl: string = ''
+  id: string | null = null
+  translationApiUrl = 'https://adivaani.tribal.gov.in/api/translation/translate'
+  sourceLanguage = 'eng'
+  translationLanguages = [
+    { name: 'English', code: 'eng' },
+    { name: 'Hindi', code: 'hin' },
+    { name: 'Santali', code: 'sat' },
+    { name: 'Gondi', code: 'gnd' },
+    { name: 'Mundari', code: 'mun' },
+    { name: 'Bhili', code: 'bhili' },
+    { name: 'Bettakuruba', code: 'bettakuruba' },
+    { name: 'Garo', code: 'garo' },
+    { name: 'Kokborok', code: 'kokborok' },
+    { name: 'Koya', code: 'koya' },
+    { name: 'Kui', code: 'kui' },
+  ]
+  isTranslating = signal(false)
+  constructor(public adivaniTranslationService: AdivaniTranslationService) {
     const storedLang = localStorage.getItem('websiteLanguage')
     if (storedLang) {
       this.translate.setDefaultLang('en')
@@ -139,6 +160,27 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
     if (this.configSvc?.unMappedUser?.roles) {
       this.roles.set(this.configSvc.unMappedUser.roles)
     }
+
+
+
+    // Restore the language chosen on an earlier visit
+    afterNextRender(() => {
+      const savedLanguage = localStorage.getItem('adivaniLang')
+      if (this.isAdivaaniSelector() && savedLanguage && savedLanguage !== 'eng') {
+        this.onLanguageChange(savedLanguage)
+      }
+    })
+
+    // Translate pages reached through in-app navigation too
+    this.subs.push(
+      this.router.events
+        .pipe(filter(event => event instanceof NavigationEnd))
+        .subscribe(() => {
+          if (this.isAdivaaniSelector() && this.adivaniCurrentLanguage !== 'eng') {
+            this.onLanguageChange(this.adivaniCurrentLanguage)
+          }
+        })
+    )
 
     // Sync input notificationsCount to local signal
     effect(() => {
@@ -450,4 +492,35 @@ export class TopRightNavBarV2Component implements OnInit, OnDestroy {
     localStorage.setItem('setting', fontClass)
     this.btnSettingsSvc.changeFont(fontClass)
   }
+
+  async onLanguageChange(event: any): Promise<void> {
+    const targetLanguage = typeof event === 'string' ? event : event.target.value
+    this.adivaniCurrentLanguage = targetLanguage
+    localStorage.setItem('adivaniLang', targetLanguage)
+
+    // A new version makes the service ignore replies from the previous run
+    const version = this.adivaniTranslationService.nextVersion()
+
+    if (targetLanguage === 'eng') {
+      this.adivaniTranslationService.restoreOriginalText()
+      this.isTranslating.set(false)
+      return
+    }
+
+    this.isTranslating.set(true)
+    try {
+      await this.adivaniTranslationService.translatePage(targetLanguage, version)
+    } finally {
+      this.zone.run(() => {
+        if (this.adivaniTranslationService.isCurrentVersion(version)) {
+          this.isTranslating.set(false)
+        }
+      })
+    }
+  }
+
+  private isAdivaaniSelector(): boolean {
+    return this.item()?.type === 'adikarmayogiLangSelect'
+  }
+
 }
