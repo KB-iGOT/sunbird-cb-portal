@@ -18,7 +18,7 @@
 
                     <!-- a new config object per selection: *ngFor drops the old player, which stops its media -->
                     <div *ngSwitchCase="'player'" class="stage__player">
-                        <ng-container *ngFor="let player of [current.player]">
+                        <ng-container *ngFor="let player of [current.player]; trackBy: trackBySelf">
                             <div class="stage__player-host" [attr.data-player]="player.widgetSubType">
                                 <ng-container [wsResolverWidget]="player"></ng-container>
                             </div>
@@ -27,7 +27,7 @@
 
                     <!-- native media, no autoplay; *ngFor over [src] swaps the element per selection, which stops the old one -->
                     <div *ngSwitchCase="'video'" class="stage__video">
-                        <ng-container *ngFor="let src of [current.mediaUrl]">
+                        <ng-container *ngFor="let src of [current.mediaUrl]; trackBy: trackBySelf">
                             <video [src]="src" controls playsinline preload="metadata"
                                 [attr.aria-label]="current.resource?.title"></video>
                         </ng-container>
@@ -36,16 +36,16 @@
                     <div *ngSwitchCase="'audio'" class="stage__card stage__card--audio">
                         <span class="stage__icon-circle" aria-hidden="true"><mat-icon>audiotrack</mat-icon></span>
                         <p class="stage__heading">{{ current.resource?.title }}</p>
-                        <ng-container *ngFor="let src of [current.mediaUrl]">
+                        <ng-container *ngFor="let src of [current.mediaUrl]; trackBy: trackBySelf">
                             <audio [src]="src" controls preload="metadata"
                                 [attr.aria-label]="current.resource?.title"></audio>
                         </ng-container>
                     </div>
 
                     <div *ngSwitchCase="'html'" class="stage__frame">
-                        <ng-container *ngFor="let src of [current.frameUrl]">
+                        <ng-container *ngFor="let src of [current.frameUrl]; trackBy: trackBySelf">
                             <iframe [src]="src" [title]="current.resource?.title"
-                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+                                sandbox="allow-scripts allow-forms allow-popups allow-presentation"
                                 allow="fullscreen" referrerpolicy="no-referrer"></iframe>
                         </ng-container>
                     </div>

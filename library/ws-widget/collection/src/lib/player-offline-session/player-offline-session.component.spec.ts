@@ -178,6 +178,8 @@ describe('PlayerOfflineSessionComponent', () => {
     const iframe: HTMLIFrameElement = fixture.nativeElement.querySelector('.stage__frame iframe')
     expect(iframe).toBeTruthy()
     expect(iframe.getAttribute('sandbox')).toContain('allow-scripts')
+    // scripts run, but not as the portal: no same-origin access to its cookies, storage or page
+    expect(iframe.getAttribute('sandbox')).not.toContain('allow-same-origin')
     expect(iframe.src).toContain('index.html')
   })
 

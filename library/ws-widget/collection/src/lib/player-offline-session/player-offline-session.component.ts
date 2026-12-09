@@ -160,6 +160,11 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   }
 
   /** `playerofflinesession.<key>`, falling back to English when there is no translation */
+  /** the one-item lists that swap the player, media or frame per selection are told apart by the item itself */
+  trackBySelf(_index: number, item: any): any {
+    return item
+  }
+
   label(key: string): string {
     const fullKey = `playerofflinesession.${key}`
     const english = STAGE_LABELS[key] || key
