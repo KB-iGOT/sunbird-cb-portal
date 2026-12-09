@@ -1,5 +1,5 @@
-import { of, throwError } from 'rxjs'
-import { LEARNER_LI_VALIDATE_BASE, LearnerLiHost } from './learner-li.host'
+import { of } from 'rxjs'
+import { LEARNER_LI_VALIDATE_URL, LearnerLiHost } from './learner-li.host'
 
 describe('LearnerLiHost (pass mode)', () => {
   const ctx = { programId: 'do_P1', batchId: 'B1', sessionId: 'S1', groupId: 'grp_A' }
@@ -21,18 +21,34 @@ describe('LearnerLiHost (pass mode)', () => {
     expect(read(make(jest.fn()).getRtsCode(ctx))).toBe(path)
   })
 
-  it('join: validate with action JOIN through the portal proxy, then the pass and wsUrl', () => {
+  it('join: connect with the ids and action JOIN (no view) through the portal proxy, then the pass and wsUrl', () => {
     const post = jest.fn(() => of(envelope))
     expect(read(make(post).join(path, { role: 'PARTICIPANT' }))).toEqual(expect.objectContaining({ pass: 'p-1', wsUrl: '/rts/ws' }))
-    expect(post).toHaveBeenCalledWith(`${LEARNER_LI_VALIDATE_BASE}/${path}/validate`, { request: { action: 'JOIN', view: 'DECK' } })
+    expect(LEARNER_LI_VALIDATE_URL).toBe('/apis/proxies/v8/rts/v1/live-interaction/connect')
+    expect(post).toHaveBeenCalledWith(LEARNER_LI_VALIDATE_URL, { request: {
+      programId: 'do_P1', batchId: 'B1', sessionId: 'S1', rtsQuestionGroupId: 'grp_A', action: 'JOIN',
+    } })
   })
 
-  it('status before Join: liveStatus, or WAITING / ENDED from a 409; other errors pass through', () => {
-    expect(read(make(jest.fn(() => of(envelope))).getStatus(ctx))).toBe('LIVE')
-    const refused = (err: string) => jest.fn(() => throwError({ status: 409, error: { params: { err } } }))
-    expect(read(make(refused('RTS_SESSION_NOT_LIVE')).getStatus(ctx))).toBe('WAITING')
-    expect(read(make(refused('RTS_RUN_ENDED')).getStatus(ctx))).toBe('ENDED')
-    const forbidden = jest.fn(() => throwError({ status: 403, error: { params: { err: 'RTS_NOT_ENROLLED' } } }))
-    expect(read(make(forbidden).getStatus(ctx))).toEqual({ failed: expect.objectContaining({ status: 403 }) })
+  it('join: sends the learner\'s 6-digit code as rtsCode', () => {
+    const post = jest.fn(() => of(envelope))
+    read(make(post).join(path, { role: 'PARTICIPANT', rtsCode: '054105' }))
+    expect(post).toHaveBeenCalledWith(LEARNER_LI_VALIDATE_URL, { request: {
+      programId: 'do_P1', batchId: 'B1', sessionId: 'S1', rtsQuestionGroupId: 'grp_A', action: 'JOIN', rtsCode: '054105',
+    } })
+  })
+
+  it('join: refuses a code that is not a validate path, without a call', () => {
+    const post = jest.fn()
+    expect(read(make(post).join('482761'))).toEqual({ failed: expect.any(Error) })
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('has no status lookup, so nothing is called before Join', () => {
+    const post = jest.fn()
+    const host: any = make(post)
+    expect(host.getStatus).toBeUndefined()
+    read(host.getRtsCode(ctx))
+    expect(post).not.toHaveBeenCalled()
   })
 })

@@ -17,9 +17,10 @@ import { LearnerLiLifecycleService } from './learner-li-lifecycle.service'
  *
  * The socket's way in. query: straight to the socket with the room and user in the URL,
  * `wss://<host>/rts/ws?roomKey=<key>&userId=<signed-in user>&name=<name>&role=PARTICIPANT` (protocol §1.3; the RTS
- * server must run with rts.auth.mode=dev). pass: validate through the portal proxy first (LearnerLiHost, §1.1).
+ * server must run with rts.auth.mode=dev). pass: JOIN through the portal proxy first
+ * (POST /apis/proxies/v8/rts/v1/live-interaction/connect, LearnerLiHost), then the socket with ?pass=.
  */
-export const LI_SOCKET_MODE: 'query' | 'pass' = 'query'
+export const LI_SOCKET_MODE: 'query' | 'pass' = 'pass'
 
 /** the learner host: validate in pass mode, the room key in query mode */
 export function learnerLiHostFactory(http: HttpClient): LiLearnerHost {
