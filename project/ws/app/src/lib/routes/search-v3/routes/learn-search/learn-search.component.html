@@ -225,7 +225,7 @@
 
                                 <ng-container *ngIf="seeAllResult === 'peoples'">
                                     <div class="flex flex-wrap gap-x-6 gap-y-3 items-center justify-start">
-                                        <div class="card-container flex-grow" *ngFor="let user of peoplesSearchResults">
+                                        <div class="card-container flex-grow" *ngFor="let user of peoplesSearchResults; let index = index">
                                             <ws-app-people-connection-card class="mb-5" [user]="user"
                                                 [category]="seeAllResult"
                                                 (telemetry)="applyTelemetry($event, index, resultCardCategory.Peoples)"
@@ -274,7 +274,7 @@
                                 </ng-container>
                                 <ng-container *ngIf="seeAllResult === 'communities'">
                                     <div class="flex flex-wrap gap-x-2 gap-y-3 justify-around md:justify-start">
-                                        <div class="card-container" *ngFor="let community of communitiesSearchResults">
+                                        <div class="card-container" *ngFor="let community of communitiesSearchResults; let index = index">
                                             <ws-app-community-content-card [community]="community"
                                                 (telemetry)="applyTelemetry($event, index, resultCardCategory.Communities)"
                                                 [orgDetails]="community?.additionalInfo"></ws-app-community-content-card>
