@@ -220,7 +220,10 @@ describe('PlayerOfflineSessionComponent', () => {
           { provide: ActivatedRoute, useValue: { queryParamMap } },
           { provide: Platform, useValue: { ANDROID: false, IOS: false, WEBKIT: false, SAFARI: false } },
           { provide: LiLearnerSession, useValue: {} },
-          { provide: Router, useValue: { url: '/viewer/offline-session/do_session_1?resource=grp_1' } },
+          {
+            provide: Router,
+            useValue: { url: '/viewer/offline-session/do_session_1?resource=grp_1', navigate: jest.fn(), navigateByUrl: jest.fn() },
+          },
         ],
         schemas: [NO_ERRORS_SCHEMA],
       })
@@ -242,6 +245,31 @@ describe('PlayerOfflineSessionComponent', () => {
       expect(stage.properties['title']).toBe('Quick poll')
       expect(stage.properties['returnTo']).toBe('/viewer/offline-session/do_session_1?resource=grp_1')
       expect(text('.stage__heading')).toBe('')
+    })
+
+    it('gives the stage the program card: category and name from the URL, the session\'s first facilitator', () => {
+      component.widgetData = {
+        identifier: 'do_session_1',
+        content: { ...CONTENT, sessionData: { ...CONTENT.sessionData, facilatorDetails: [{ name: '' }, { name: ' Dr. Anjali Mehta ' }] } },
+      }
+      selectWithBatch(7, { collectionId: 'do_prog', batchId: 'b1', collectionType: 'Blended Program', courseName: 'Holistic Living' })
+      const stage = fixture.debugElement.query(By.css('sb-uic-li-participant'))
+      expect(stage.properties['program']).toEqual({ category: 'Blended Program', title: 'Holistic Living', facilitator: 'Dr. Anjali Mehta' })
+      expect(component.liProgram).toBe(component.liProgram)
+    })
+
+    it('no program card without the program\'s name', () => {
+      selectWithBatch(7)
+      expect(component.liProgram).toBeNull()
+    })
+
+    it('Back to Program opens the program at its batch; Back to Home goes home', () => {
+      selectWithBatch(7)
+      const router = TestBed.inject(Router) as any
+      component.liBackToProgram()
+      expect(router.navigate).toHaveBeenCalledWith(['/app/toc', 'do_prog', 'overview'], { queryParams: { batchId: 'b1' } })
+      component.liBackToHome()
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/page/home')
     })
 
     it('keeps the placeholder when the URL has no batch', () => {

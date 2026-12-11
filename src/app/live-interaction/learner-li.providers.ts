@@ -1,8 +1,10 @@
-import { APP_INITIALIZER, Provider } from '@angular/core'
+import { APP_INITIALIZER, Optional, Provider } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
+import { TranslateService } from '@ngx-translate/core'
 import {
   LIVE_INTERACTION_PLAY_CONFIG,
   LI_LEARNER_HOST,
+  LiLabelSource,
   LiLearnerHost,
   LiLearnerSession,
   LiPlayConfigInput,
@@ -27,9 +29,30 @@ export function learnerLiHostFactory(http: HttpClient): LiLearnerHost {
   return LI_SOCKET_MODE === 'pass' ? new LearnerLiHost(http) : liQueryLearnerHost()
 }
 
-/** the play settings: the socket in LI_SOCKET_MODE on the portal's own host (locally, the dev server proxies /rts) */
-export function learnerLiPlayConfig(): LiPlayConfigInput {
-  return { socketMode: LI_SOCKET_MODE }
+/** the i18n section (assets/i18n/<lang>.json) holding the Live Interaction screens' text, one key per library label */
+export const LI_I18N_SECTION = 'liveinteraction'
+
+/**
+ * The labels from the i18n JSON: `liveinteraction.<label>` in the current language. Read each time a screen shows a
+ * label, so text loaded after start-up (or a language switch) shows; a key missing from the JSON keeps the library's
+ * English.
+ */
+export function learnerLiLabelSource(translate: TranslateService): LiLabelSource {
+  return key => {
+    const fullKey = `${LI_I18N_SECTION}.${key}`
+    const value = translate.instant(fullKey)
+    return typeof value === 'string' && value !== fullKey ? value : null
+  }
+}
+
+/**
+ * The play settings: the socket in LI_SOCKET_MODE on the portal's own host (locally, the dev server proxies /rts), no
+ * join code (Join connects at once; validate gets no rtsCode), and the labels from the i18n JSON when ngx-translate
+ * is there
+ */
+export function learnerLiPlayConfig(translate?: TranslateService | null): LiPlayConfigInput {
+  const config: LiPlayConfigInput = { socketMode: LI_SOCKET_MODE, learnerJoinCode: false }
+  return translate ? { ...config, labelSource: learnerLiLabelSource(translate) } : config
 }
 
 /**
@@ -39,7 +62,7 @@ export function learnerLiPlayConfig(): LiPlayConfigInput {
 export function learnerLiveInteractionProviders(): Provider[] {
   return [
     { provide: LI_LEARNER_HOST, useFactory: learnerLiHostFactory, deps: [HttpClient] },
-    { provide: LIVE_INTERACTION_PLAY_CONFIG, useFactory: learnerLiPlayConfig },
+    { provide: LIVE_INTERACTION_PLAY_CONFIG, useFactory: learnerLiPlayConfig, deps: [[new Optional(), TranslateService]] },
     LiLearnerSession,
     // warn before refresh / close while in the live room, and send LEAVE when the page goes (logout included)
     LearnerLiLifecycleService,

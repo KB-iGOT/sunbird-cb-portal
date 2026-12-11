@@ -72,7 +72,8 @@
                     <ng-container *ngSwitchCase="'liveInteraction'">
                         <div *ngIf="liveInteractionOn && current.liContext; else liPlaceholder" class="stage__li">
                             <sb-uic-li-participant [context]="current.liContext"
-                                [title]="current.resource?.title || ''" [returnTo]="liReturnTo"></sb-uic-li-participant>
+                                [title]="current.resource?.title || ''" [returnTo]="liReturnTo" [program]="liProgram"
+                                (backToProgram)="liBackToProgram()" (backToHome)="liBackToHome()"></sb-uic-li-participant>
                         </div>
                         <ng-template #liPlaceholder>
                             <div class="stage__placeholder">
