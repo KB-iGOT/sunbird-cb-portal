@@ -30,11 +30,11 @@ describe('LearnerLiHost (pass mode)', () => {
     } })
   })
 
-  it('join: sends the learner\'s 6-digit code as rtsCode', () => {
+  it('join: never sends an rtsCode, even when the options carry one', () => {
     const post = jest.fn(() => of(envelope))
     read(make(post).join(path, { role: 'PARTICIPANT', rtsCode: '054105' }))
     expect(post).toHaveBeenCalledWith(LEARNER_LI_VALIDATE_URL, { request: {
-      programId: 'do_P1', batchId: 'B1', sessionId: 'S1', rtsQuestionGroupId: 'grp_A', action: 'JOIN', rtsCode: '054105',
+      programId: 'do_P1', batchId: 'B1', sessionId: 'S1', rtsQuestionGroupId: 'grp_A', action: 'JOIN',
     } })
   })
 

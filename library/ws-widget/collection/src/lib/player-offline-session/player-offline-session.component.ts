@@ -22,7 +22,7 @@ import {
   youtubeEmbedUrl,
 } from '@sunbird-cb/toc'
 import { Subscription } from 'rxjs'
-import { LiContext, LiLearnerSession } from '@sunbird-cb/live-interaction'
+import { LiContext, LiLearnerSession, LiProgramInfo } from '@sunbird-cb/live-interaction'
 import { environment } from 'src/environments/environment'
 import { IOfflineSessionStage, IWidgetsPlayerOfflineSessionData } from './player-offline-session.model'
 
@@ -65,6 +65,10 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   /** `?collectionId=` and `?batchId=`: the Live Interaction's program and batch */
   private programId = ''
   private batchId = ''
+  /** `?collectionType=` and `?courseName=`: the program card on the Live Interaction's waiting screen */
+  private programCategory = ''
+  private programName = ''
+  private programMemo: { sessionData: any, category: string, name: string, info: LiProgramInfo | null } | null = null
   private subscriptions: Subscription[] = []
   private stageMemo: {
     content: any, sessionData: any, key: string | null, legacy: string | null, stage: IOfflineSessionStage
@@ -97,6 +101,8 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
       this.selectedKey = key ? key : null
       const programId = params.get('collectionId') || ''
       const batchId = params.get('batchId') || ''
+      this.programCategory = params.get('collectionType') || ''
+      this.programName = params.get('courseName') || ''
       if (programId !== this.programId || batchId !== this.batchId) {
         this.programId = programId
         this.batchId = batchId
@@ -227,6 +233,41 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   /** where the PiP's Expand comes back to: this player, at the selected resource */
   get liReturnTo(): string | null {
     return this.router ? this.router.url : null
+  }
+
+  /**
+   * The Live Interaction's program card (learner Figma 02): the program's category and name from the URL, and the
+   * session's first facilitator. The same object while those are unchanged; null without a program name.
+   */
+  get liProgram(): LiProgramInfo | null {
+    const sessionData = this.sessionData
+    const category = this.programCategory
+    const name = this.programName
+    const memo = this.programMemo
+    if (memo && memo.sessionData === sessionData && memo.category === category && memo.name === name) {
+      return memo.info
+    }
+    const facilitators = sessionData && Array.isArray(sessionData.facilatorDetails) ? sessionData.facilatorDetails : []
+    const first = facilitators.find((item: any) => item && typeof item.name === 'string' && item.name.trim())
+    const info: LiProgramInfo | null = name
+      ? { category, title: name, facilitator: first ? first.name.trim() : '' }
+      : null
+    this.programMemo = { sessionData, category, name, info }
+    return info
+  }
+
+  /** Live Interaction "Session complete" → the program's page */
+  liBackToProgram(): void {
+    if (this.router && this.programId) {
+      this.router.navigate(['/app/toc', this.programId, 'overview'], this.batchId ? { queryParams: { batchId: this.batchId } } : {})
+    }
+  }
+
+  /** Live Interaction "Connection lost" → home */
+  liBackToHome(): void {
+    if (this.router) {
+      this.router.navigateByUrl('/page/home')
+    }
   }
 
   /** which Live Interaction of which batch session: null without the program, batch, session or group */

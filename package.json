@@ -57,7 +57,7 @@
     "@sunbird-cb/design-system": "0.1.1-cbrelease-4.8.41",
     "@sunbird-cb/discussion-v2": "0.1.1-cbrelease-4.8.42",
     "@sunbird-cb/itsm-chatbot": "^0.0.9-ang-17-20",
-    "@sunbird-cb/live-interaction": "0.0.1-cbrelease-4.8.42",
+    "@sunbird-cb/live-interaction": "0.0.2-cbrelease-4.8.42",
     "@sunbird-cb/micro-surveys": "0.0.1-ang-17-20",
     "@sunbird-cb/notification": "0.0.6-ang-17-20",
     "@sunbird-cb/rain-dashboards": "0.0.1-ang-17-20",
