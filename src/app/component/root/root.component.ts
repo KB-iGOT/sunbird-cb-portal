@@ -67,6 +67,16 @@ import { DialogBoxComponent } from '../dialog-box/dialog-box.component'
 import { isKarmaWalletTourSnoozed } from '../app-tour/karma-wallet-tour-snooze'
 import * as _ from 'lodash'
 
+// Maps URL `category` query-param values to their UI pill label names for telemetry tags.
+const SEARCH_CATEGORY_TO_TELEMETRY_TAG: Record<string, string> = {
+  'courses': 'content',
+  'events': 'events',
+  'peoples': 'people',
+  'external-contents': 'marketplace',
+  'communities': 'communities',
+  'resources': 'amrit-gyaan-kosh',
+}
+
 // Anchor on the "Achievement" heading in profile-view-v2, scrolled to from the bottom nav
 const ACHIEVEMENT_SECTION_ID = 'achievement-section'
 // Breathing room left above the heading so it does not sit flush against the top edge
@@ -658,6 +668,8 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     const actualQuery = queryParams.q
     const correctedQuery = queryParams.search
     const isCorrected = !!(correctedQuery && correctedQuery !== actualQuery)
+    const rawCategories: string[] = queryParams.category ? queryParams.category.split(',') : []
+    const tags = rawCategories.map((c: string) => SEARCH_CATEGORY_TO_TELEMETRY_TAG[c] || c)
     return {
       pageContext: { ...pageContext, module: 'Search' },
       object: {
@@ -665,7 +677,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
         type: isCorrected ? 'search-query-corrected' : 'search-query-not-corrected',
         rollup: { l1: actualQuery },
       },
-      tags: queryParams.category ? queryParams.category.split(',') : [],
+      tags,
       edata: { type: 'page' },
     }
   }
