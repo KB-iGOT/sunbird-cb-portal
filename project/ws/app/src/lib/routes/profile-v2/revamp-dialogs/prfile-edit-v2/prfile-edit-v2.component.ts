@@ -854,6 +854,9 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
       'Indian Administrative Service (IAS)',
       'Indian Police Service (IPS)',
       'Indian Forest Service (IFoS)',
+      'Bihar Secretariat Service (BSS)',
+      'Bihar Secretariat Stenographer Service (BSSS)',
+      'Bihar Administrative Service (BAS)'
     ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
@@ -876,6 +879,9 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
       'Indian Administrative Service (IAS)',
       'Indian Police Service (IPS)',
       'Indian Forest Service (IFoS)',
+      'Bihar Secretariat Service (BSS)',
+      'Bihar Secretariat Stenographer Service (BSSS)',
+      'Bihar Administrative Service (BAS)'
     ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
@@ -1249,6 +1255,9 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     if (!isReset && cadreControl && batchControl) {
       cadreControl.updateValueAndValidity()
       batchControl.updateValueAndValidity()
+      if (cadreControl.value) {
+        this.onCadreSelect(cadreControl.value, false)
+      }
     }
   }
 
@@ -1321,12 +1330,12 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     }
   }
 
-  onCadreSelect(event: any) {
+  onCadreSelect(event: any, isReset: boolean = true) {
     const batchControl = this.profileForm.get('cadreBatch')
     const cadreControllingAuthorityControl = this.profileForm.get('cadreControllingAuthority')
 
-    if (batchControl) { batchControl.reset() }
-    if (cadreControllingAuthorityControl) { cadreControllingAuthorityControl.reset() }
+    if (isReset && batchControl) { batchControl.reset() }
+    if (isReset && cadreControllingAuthorityControl) { cadreControllingAuthorityControl.reset() }
     this.selectedCadreName = event
     if (this.selectedService) {
       this.selectedCadre = this.selectedService.cadreList.find((cadre: any) => cadre.name === this.selectedCadreName)
