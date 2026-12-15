@@ -856,7 +856,7 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
       'Indian Forest Service (IFoS)',
       'Bihar Secretariat Service (BSS)',
       'Bihar Secretariat Stenographer Service (BSSS)',
-      'Bihar Administrative Service (BAS)'
+      'Bihar Administrative Service (BAS)',
     ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
@@ -881,7 +881,7 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
       'Indian Forest Service (IFoS)',
       'Bihar Secretariat Service (BSS)',
       'Bihar Secretariat Stenographer Service (BSSS)',
-      'Bihar Administrative Service (BAS)'
+      'Bihar Administrative Service (BAS)',
     ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
