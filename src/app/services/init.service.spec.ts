@@ -278,7 +278,16 @@ describe('InitService', () => {
       setUrl('/public/welcome')
       await service.init()
       expect(formConfigSvc.getForm).not.toHaveBeenCalled()
-      expect(http.get).toHaveBeenCalledWith('/base/application.config.json')
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+        request: {
+          type: 'page',
+          subType: 'application-config',
+          action: 'page-configuration',
+          component: 'portal',
+          rootOrgId: '*',
+        },
+      })
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
       expect(http.get).toHaveBeenCalledWith('/profile')
     })
 
@@ -494,9 +503,15 @@ describe('InitService', () => {
       const uatConfig = { ...appConfig, portalUrls: { igot: 'https://uat.example/' } }
       http.post.mockReturnValue(of({ result: { form: { data: uatConfig } } }))
       await (service as any).fetchDefaultConfig(false, null)
-      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', expect.objectContaining({
-        request: expect.objectContaining({ subType: 'application-config' }),
-      }))
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+        request: {
+          type: 'page',
+          subType: 'application-config',
+          action: 'page-configuration',
+          component: 'portal',
+          rootOrgId: '*',
+        },
+      })
       expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
       expect(configSvc.instanceConfig).toBe(uatConfig)
     })
