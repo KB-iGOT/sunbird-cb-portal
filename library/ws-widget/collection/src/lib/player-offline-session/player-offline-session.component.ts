@@ -4,6 +4,7 @@ import {
   OnDestroy,
   OnInit,
   Optional,
+  inject,
 } from '@angular/core'
 import { Platform } from '@angular/cdk/platform'
 import { ActivatedRoute, Router } from '@angular/router'
@@ -22,7 +23,8 @@ import {
   youtubeEmbedUrl,
 } from '@sunbird-cb/toc'
 import { Subscription } from 'rxjs'
-import { LiContext, LiLearnerSession, LiProgramInfo } from '@sunbird-cb/live-interaction'
+import { ServerClockService } from '@sunbird-cb/utils-v2'
+import { LiContext, LiLearnerSession, LiProgramInfo, LiSessionDay } from '@sunbird-cb/live-interaction'
 import { environment } from 'src/environments/environment'
 import { IOfflineSessionStage, IWidgetsPlayerOfflineSessionData } from './player-offline-session.model'
 
@@ -70,6 +72,8 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   private programName = ''
   private programMemo: { sessionData: any, category: string, name: string, info: LiProgramInfo | null } | null = null
   private subscriptions: Subscription[] = []
+  /** the server's clock (the API `ts`), never the device's: it decides the offline session's day */
+  private readonly clock = inject(ServerClockService, { optional: true })
   private stageMemo: {
     content: any, sessionData: any, key: string | null, legacy: string | null, stage: IOfflineSessionStage
   } | null = null
@@ -124,6 +128,29 @@ export class PlayerOfflineSessionComponent extends WidgetBaseComponent
   /** the batch session (`sessionDetails_v2` item), set by the route once the batch is read */
   get sessionData(): any {
     return this.content && this.content.sessionData
+  }
+
+  /**
+   * The offline session's day against today on the server's clock: 'today' offers Join, 'upcoming'
+   * shows Join greyed out, 'past' shows Session over. Null (no start date, or no server clock) leaves
+   * Join as it was.
+   */
+  get liDay(): LiSessionDay | null {
+    const s = this.sessionData
+    const start = s && typeof s.startDate === 'string' ? s.startDate.trim().slice(0, 10) : ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !this.clock) {
+      return null
+    }
+    const now = new Date(this.clock.now())
+    if (isNaN(now.getTime())) {
+      return null
+    }
+    const pad = (n: number) => (n < 10 ? '0' : '') + n
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    if (start === today) {
+      return 'today'
+    }
+    return start < today ? 'past' : 'upcoming'
   }
 
   get sessionUnavailable(): boolean {
