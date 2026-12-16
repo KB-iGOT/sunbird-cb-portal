@@ -1113,6 +1113,17 @@ describe('LearnSearchComponent (No TestBed)', () => {
       expect(component.resourcesSearchTotalCount).toBe(1)
     })
 
+    it('requests both Resource and Course content types', async () => {
+      mockSearchV3Service.searchResource.mockResolvedValue({ result: {} })
+      const component = createComponent({})
+      await component.searchResources()
+      expect(component.searchRequestResources.request.filters.contentType).toEqual(['Resource', 'Course'])
+      expect(mockSearchV3Service.searchResource).toHaveBeenCalledWith(
+        component.searchRequestResources,
+        expect.anything()
+      )
+    })
+
     it('resets resources results when content is absent', async () => {
       mockSearchV3Service.searchResource.mockResolvedValue({ result: {} })
       const component = createComponent({})
