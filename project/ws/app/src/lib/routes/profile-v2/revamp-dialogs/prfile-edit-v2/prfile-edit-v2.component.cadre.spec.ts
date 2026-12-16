@@ -488,6 +488,57 @@ describe('PrfileEditV2Component cadre / state service chain', () => {
     })
   })
 
+  describe('save button when editing service/cadre for a user with cadre already filled', () => {
+    const IAS = 'Indian Administrative Service (IAS)'
+
+    beforeEach(() => {
+      component = load({
+        isCadre: true,
+        civilServiceType: AIS,
+        civilServiceName: IAS,
+        cadreName: 'Andhra Pradesh',
+        cadreBatch: 1961,
+      })
+      // mirror the setTimeout in createOtherDetailsForm so canSaveChanges is not
+      // blocked by the initialisation guard
+      component.initilisationInProgress = false
+    })
+
+    it('is enabled on load when all cadre fields are filled', () => {
+      expect(component.canSaveChanges).toBe(true)
+    })
+
+    it('is disabled after changing service (batch is cleared and required)', () => {
+      // simulate the user picking a new type from the mat-select
+      component.profileForm.get('civilServiceType').setValue(AIS)
+      component.getService(AIS) // isReset=true: resets civilServiceName, cadreName, cadreBatch
+      expect(component.profileForm.get('cadreBatch').value).toBeNull()
+      expect(component.canSaveChanges).toBe(false)
+    })
+
+    it('is disabled after selecting a new cadre before batch is chosen', () => {
+      component.profileForm.get('civilServiceType').setValue(AIS)
+      component.getService(AIS)
+      component.profileForm.get('civilServiceName').setValue(IAS)
+      component.onServiceSelect(IAS)
+      component.profileForm.get('cadreName').setValue('Andhra Pradesh')
+      component.onCadreSelect('Andhra Pradesh') // resets batch
+      expect(component.profileForm.get('cadreBatch').value).toBeNull()
+      expect(component.canSaveChanges).toBe(false)
+    })
+
+    it('is enabled again once a batch year is selected', () => {
+      component.profileForm.get('civilServiceType').setValue(AIS)
+      component.getService(AIS)
+      component.profileForm.get('civilServiceName').setValue(IAS)
+      component.onServiceSelect(IAS)
+      component.profileForm.get('cadreName').setValue('Andhra Pradesh')
+      component.onCadreSelect('Andhra Pradesh')
+      component.profileForm.get('cadreBatch').setValue(1960)
+      expect(component.canSaveChanges).toBe(true)
+    })
+  })
+
   describe('submitted payload', () => {
     it('carries the state and its id', () => {
       component = load({ isCadre: true })
