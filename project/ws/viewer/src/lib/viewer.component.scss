@@ -97,6 +97,12 @@
 .viewer-player-container {
   height: 557px;
   // overflow: hidden;
+
+  // offline session: same height, the stage + details + attendance scroll inside
+  &.viewer-player-container--scroll {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 }
 
 .toc-container {

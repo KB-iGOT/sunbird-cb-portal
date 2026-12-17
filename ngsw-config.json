@@ -19,7 +19,9 @@
     "!/mentorship",
     "!/mentorship/**",
     "!/Casestudy-tool",
-    "!/Casestudy-tool/**"
+    "!/Casestudy-tool/**",
+    "!/rts",
+    "!/rts/**"
   ],
   "assetGroups": [
     {
