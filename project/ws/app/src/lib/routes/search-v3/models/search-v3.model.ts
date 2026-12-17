@@ -82,6 +82,15 @@ export class SortBy {
   }
 }
 
+export enum SearchJourneySection {
+  Content = 'global-search-content',
+  Events = 'global-search-events',
+  People = 'global-search-people',
+  Marketplace = 'global-search-marketplace',
+  Communities = 'global-search-communities',
+  AmritGyanKosh = 'global-search-amrit-gyaan-kosh',
+}
+
 export enum SearchCategory {
   All = '',
   Courses = 'courses',
@@ -92,6 +101,15 @@ export enum SearchCategory {
   Communities = 'communities',
   Resources = 'resources',
   ExternalContents = 'external-contents',
+}
+
+export const SearchCategoryTelemetryTag: Partial<Record<SearchCategory, string>> = {
+  [SearchCategory.Courses]: 'content',
+  [SearchCategory.Events]: 'events',
+  [SearchCategory.People]: 'people',
+  [SearchCategory.ExternalContents]: 'marketplace',
+  [SearchCategory.Communities]: 'communities',
+  [SearchCategory.Resources]: 'amrit-gyaan-kosh',
 }
 
 export const SearchOthersFacet = [

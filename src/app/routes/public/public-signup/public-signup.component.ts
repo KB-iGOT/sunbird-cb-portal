@@ -222,6 +222,7 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
   noMoreLegacyOrganisations = false
   organisationSearchText = ''
   organisationInitInProgress = false
+  private organisationRequestSeq = 0
   private organisationSearchSubject = new Subject<any>()
   private destroy$ = new Subject<void>()
   private selectScrollListeners: Partial<Record<SignupSelectKey, {
@@ -518,6 +519,19 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
       'sbOrgSubType': null,
       'orgHierarchyFrameworkId': null,
     }]
+  }
+
+  /** Clears the selected organisation and the cached list, so orgs of a previous ministry/state/department are not shown */
+  clearOrganisationList() {
+    if (this.registrationFormStepOne.get('organisation')) {
+      this.registrationFormStepOne.get('organisation')!.setValue('')
+    }
+    this.heirarchyObject = null
+    this.organisationOffset = 0
+    this.organisationListLoadCount = this.organisationDefaultLoadCount
+    this.defaultSearchOrganisationCount = 0
+    this.resetOrganisationBackup()
+    this.masterData.organisation = this.masterData.organisationBackup.slice()
   }
 
   getDesignation(searchText?: string, offset?: number): void {
@@ -2128,8 +2142,28 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
     if (pageIndex === 0) {
       this.noMoreLegacyOrganisations = false
     }
+    // Without the parent selection the hierarchy search returns the parent's own children
+    // (e.g. a state's departments) which must not be listed as organisations: show only N/A.
+    const selectedType = this.registrationFormStepOne.controls.type.value
+    const hasParentSelection = selectedType === 'ministry'
+      ? !!this.registrationFormStepOne.controls.ministry.value
+      : selectedType === 'state'
+        ? !!(this.registrationFormStepOne.controls.state.value && this.registrationFormStepOne.controls.department.value)
+        : false
+    if (!hasParentSelection) {
+      // invalidate any in-flight request so its response cannot repopulate the list
+      this.organisationRequestSeq += 1
+      this.resetOrganisationBackup()
+      this.masterData.organisation = this.masterData.organisationBackup.slice()
+      this.defaultSearchOrganisationCount = 0
+      this.noMoreLegacyOrganisations = true
+      this.isLoadingMoreOrganisations = false
+      this.organisationInitInProgress = false
+      return
+    }
+
     let requestBody: any = {}
-    if (this.registrationFormStepOne.controls.type.value === 'ministry') {
+    if (selectedType === 'ministry') {
 
       let filters: any = {
         'status': 1,
@@ -2201,13 +2235,25 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
 
     // indicate loading organisation so scroll handlers don't trigger parallel calls
     this.isLoadingMoreOrganisations = true
+    // track the latest request so a late response for a previous ministry/department is ignored
+    this.organisationRequestSeq += 1
+    const requestSeq = this.organisationRequestSeq
 
     this.signupSvc.getStateOrMinistyForRegistration(requestBody).pipe(finalize(() => {
-      this.isLoadingMoreOrganisations = false
-      this.organisationInitInProgress = false
+      if (requestSeq === this.organisationRequestSeq) {
+        this.isLoadingMoreOrganisations = false
+        this.organisationInitInProgress = false
+      }
     }))
       .subscribe({
         next: (res: any) => {
+          if (requestSeq !== this.organisationRequestSeq) {
+            return
+          }
+          // first page is a fresh list for the current filters: drop previously loaded orgs
+          if (pageIndex === 0) {
+            this.resetOrganisationBackup()
+          }
           // const content = _.get(res, 'result.response.content', [])
           const mapped = _.get(res, 'result.response.content', [])
           // const mapped = content.filter(
@@ -2254,6 +2300,9 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
           this.checkCurrentOrganisationPresent()
         },
         error: () => {
+          if (requestSeq !== this.organisationRequestSeq) {
+            return
+          }
           // Stop further automatic calls on repeated errors to avoid tight loops
           // loading flag cleared in finalize()
           this.noMoreLegacyOrganisations = true
@@ -2310,7 +2359,7 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
             const loadedLegacy = (this.masterData?.organisationBackup || []).length
             if (!this.noMoreLegacyOrganisations && this.defaultSearchOrganisationCount && loadedLegacy < this.defaultSearchOrganisationCount) {
               this.isLoadingMoreOrganisations = true
-              this.organisationOffset = (this.stateOffset || 0) + this.organisationDefaultLoadCount
+              this.organisationOffset = (this.organisationOffset || 0) + this.organisationDefaultLoadCount
               // increase display count to include newly fetched items
               this.organisationListLoadCount += this.organisationDefaultLoadCount
               this.getOrganisationData(undefined, this.organisationOffset)
@@ -2396,9 +2445,7 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
       departmentControl?.updateValueAndValidity()
       this.getMinistryData()
     }
-    if (this.registrationFormStepOne.get('organisation')) {
-      this.registrationFormStepOne.get('organisation')!.setValue('')
-    }
+    this.clearOrganisationList()
     if (this.registrationFormStepOne.get('designation')) {
       this.registrationFormStepOne.get('designation')!.setValue('')
     }
@@ -2412,7 +2459,12 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
         }
       }
     }
+    // department belongs to the previous state: clear it so it is not used for the org search or submitted
+    if (this.registrationFormStepOne.get('department')) {
+      this.registrationFormStepOne.get('department')!.setValue('')
+    }
     this.masterData['departmentBackup'] = []
+    this.clearOrganisationList()
     this.getDepartmentData()
   }
 
@@ -2426,11 +2478,8 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
         this.currentMinistry = selectedMinistry
       }
     }
-    if (this.registrationFormStepOne.get('organisation')) {
-      this.registrationFormStepOne.get('organisation')!.setValue('')
-    }
-    this.resetOrganisationBackup()
-    this.getOrganisationData()
+    this.clearOrganisationList()
+    this.getOrganisationData(undefined, 0)
   }
 
   onDepartmentChange(event: any) {
@@ -2439,7 +2488,8 @@ export class PublicSignupComponent implements OnInit, OnDestroy {
         this.currentMinistry = _.find(this.masterData.departmentBackup, { identifier: event.value })
       }
     }
-    this.getOrganisationData()
+    this.clearOrganisationList()
+    this.getOrganisationData(undefined, 0)
   }
 
   onOrganisationChanged(event: any) {
