@@ -82,7 +82,7 @@
       </div>
 
       <div class="form-fields-container">
-        <div class="flex flex-col profile-control">
+        <div class="flex flex-col profile-control" *ngIf="editConfig?.state?.editable !== false">
           <div class="lable">{{'NetworkV2Profile.state' | translate}}</div>
           <mat-form-field appearance="outline">
             <mat-select formControlName="state" (selectionChange)="getDistrictsList($event.value)"
@@ -94,7 +94,7 @@
           </mat-form-field>
         </div>
 
-        <div class="flex flex-col profile-control">
+        <div class="flex flex-col profile-control" *ngIf="editConfig?.district?.editable !== false">
           <div class="lable">{{'NetworkV2Profile.district' | translate}}</div>
           <mat-form-field appearance="outline">
             <mat-select formControlName="district" placeholder="Select District">
@@ -115,7 +115,7 @@
       <div class="profile-editor-description">
         {{'NetworkV2Profile.pdTooltipMsg' | translate}}
       </div>
-      <div class="flex flex-col profile-control">
+      <div class="flex flex-col profile-control" *ngIf="editConfig?.group?.editable !== false">
         <div class="lable required">{{'NetworkV2Profile.group' | translate}}</div>
         <mat-form-field appearance="outline" class="full-width">
           <mat-select formControlName="group" placeholder="{{'NetworkV2Profile.chooseAGroup' | translate}}">
@@ -125,7 +125,7 @@
         </mat-form-field>
       </div>
 
-      <div class="flex flex-col profile-control">
+      <div class="flex flex-col profile-control" *ngIf="editConfig?.designation?.editable !== false">
         <div class="lable required">{{'NetworkV2Profile.designation' | translate}}</div>
         <mat-form-field appearance="outline" class="full-width">
           <mat-select formControlName="designation" placeholder="{{'NetworkV2Profile.chooseADesignation' | translate}}"
@@ -641,7 +641,8 @@
 
         <div class="flex flex-col profile-control mb-2" *ngIf="showOtherDetailsField('ehrmsId')">
           <div class="lable">{{ 'NetworkV2Profile.eHRMSId' | translate }}</div>
-          <div>{{ profileDetails?.additionalProperties?.externalSystemId || profileDetails?.externalSystemId || 'NA'}} </div>
+          <div>{{ profileDetails?.additionalProperties?.externalSystemId || profileDetails?.externalSystemId || 'NA'}}
+          </div>
           <!-- <mat-form-field appearance="outline">
             <input matInput formControlName="externalSystemId">
           </mat-form-field> -->
@@ -649,7 +650,8 @@
 
         <div class="flex flex-col profile-control" *ngIf="showOtherDetailsField('dateOfRetirement')">
           <div class="lable">{{ 'NetworkV2Profile.dor' | translate }}</div>
-          <div>{{profileDetails?.additionalProperties?.externalSystemDor || profileDetails?.externalSystemDor || 'NA'}} </div>
+          <div>{{profileDetails?.additionalProperties?.externalSystemDor || profileDetails?.externalSystemDor || 'NA'}}
+          </div>
           <!-- <mat-form-field appearance="outline">
             <input matInput formControlName="externalSystemDor">
           </mat-form-field> -->

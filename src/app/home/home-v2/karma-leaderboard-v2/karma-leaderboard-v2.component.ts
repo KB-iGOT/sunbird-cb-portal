@@ -47,6 +47,10 @@ export class KarmaLeaderboardV2Component implements OnInit {
   readonly tooltipText =
     'The learner leaderboard is calculated based on the Karma Points earned in a month and updated on the 1st of every month.'
 
+  // per-section visibility from instanceConfig (my_achievements.karmaLeaderBoard): a section is
+  // hidden only when its flag is explicitly true; a missing object or key, or false, keeps it visible
+  karmaLeaderBoard: { disableKarmaPoints?: boolean, disableKarmaCoins?: boolean, disableLeaderBoard?: boolean } | null = null
+
   leaderboardUnavailableTitle = 'Leaderboard Not Yet Available'
   leaderboardUnavailableMessage =
     'The learner leaderboard is calculated based on the Karma Points earned in a month and updated on the 1st of every month.'
@@ -96,6 +100,7 @@ export class KarmaLeaderboardV2Component implements OnInit {
     if (!achievements) {
       return
     }
+    this.karmaLeaderBoard = achievements?.karmaLeaderBoard ?? null
     this.leaderboardUnavailableTitle = achievements.leaderboardUnavailableMessageTitle || this.leaderboardUnavailableTitle
     this.leaderboardUnavailableMessage = achievements.leaderboardUnavailableMessage || this.leaderboardUnavailableMessage
   }

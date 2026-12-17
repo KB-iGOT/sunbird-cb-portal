@@ -1269,7 +1269,7 @@ export class ProfileViewV2Component implements OnInit, AfterViewInit, OnDestroy 
     const dialogDetails: any = {
       header,
       profileDetails: this.primaryDetails,
-      primaryDetailsEditConfig: this.getEditConfig(this.profileConfig?.basicDetails?.primaryDetails?.editObjectKey),
+      editConfig: this.getEditConfig(this.profileConfig?.basicDetails?.primaryDetails?.editObjectKey),
       apiConfig: this.apiConfig
     }
     if (header === 'Profile') {
@@ -1278,7 +1278,9 @@ export class ProfileViewV2Component implements OnInit, AfterViewInit, OnDestroy 
         firstname: _.get(this.primaryDetails, 'firstname', ''),
         state: _.get(this.locationDetails, 'state', ''),
         district: _.get(this.locationDetails, 'district', ''),
+        editConfig: this.getEditConfig(this.profileConfig?.basicDetails?.primaryDetails?.editObjectKey),
       }
+      dialogDetails.editConfig = this.getEditConfig(this.profileConfig?.editProfile?.editObjectKey)
     } else if (header === 'Primary Details') {
       dialogDetails['groupsList'] = this.groupsList
     } else if (header === 'mandatorySection') {
