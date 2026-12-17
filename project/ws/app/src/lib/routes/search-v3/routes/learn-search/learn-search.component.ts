@@ -374,6 +374,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
       return
     }
     if (!this.isGlobalSearch()) {
+      this.searchJourneySvc.setClickedContent(content.identifier || content.contentId || '')
       this.events.raiseInteractTelemetry(
         {
           type: 'click',
@@ -610,7 +611,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async searchResources() {
-    this.searchRequestResources.request.filters.contentType = 'Resource'
+    this.searchRequestResources.request.filters.contentType = ["Resource", "Course"]
     this.searchRequestResources.request.facets = SearchResourceFacets
     this.searchRequestResources.request.filters.mimeType = SearchResourceMimeType
     this.searchRequestResources.request.exists = [FacetType.sectorNames_v1, FacetType.resourceCategory],

@@ -748,11 +748,11 @@ describe('LearnSearchComponent (No TestBed)', () => {
       expect(mockSearchJourneySvc.setClickedContent).toHaveBeenCalledWith('ext-1')
     })
 
-    it('does not record a journey click outside global search', () => {
+    it('records the clicked content as the search journey content outside global search (explore content)', () => {
       const component = createComponent({})
       component.isGlobalSearch.set(false)
       component.applyTelemetry({ identifier: 'c1' }, 0, component.resultCardCategory.Courses)
-      expect(mockSearchJourneySvc.setClickedContent).not.toHaveBeenCalled()
+      expect(mockSearchJourneySvc.setClickedContent).toHaveBeenCalledWith('c1')
     })
   })
 
@@ -1111,6 +1111,17 @@ describe('LearnSearchComponent (No TestBed)', () => {
       await component.searchResources()
       expect(component.resourcesSearchResults).toEqual([{ identifier: 'r1' }])
       expect(component.resourcesSearchTotalCount).toBe(1)
+    })
+
+    it('requests both Resource and Course content types', async () => {
+      mockSearchV3Service.searchResource.mockResolvedValue({ result: {} })
+      const component = createComponent({})
+      await component.searchResources()
+      expect(component.searchRequestResources.request.filters.contentType).toEqual(['Resource', 'Course'])
+      expect(mockSearchV3Service.searchResource).toHaveBeenCalledWith(
+        component.searchRequestResources,
+        expect.anything()
+      )
     })
 
     it('resets resources results when content is absent', async () => {
