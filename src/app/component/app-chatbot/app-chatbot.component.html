@@ -53,12 +53,12 @@
             </div>             -->
         </div>
         <div class="user-info-controls flex flex-row">
-          <div *ngIf="currentFilter === 'support-ai'">
+          <!-- <div *ngIf="currentFilter === 'support-ai'">
             <div class="cursor-pointer mt-2" matTooltipClass="right-nav-tooltip" matTooltip="Need Help"
               (click)="getZohoForm()" class="help-icon" id="help-icon">
               <img class="" src="/assets/icons/top-nav/help_icon.svg" alt="">
             </div>
-          </div>
+          </div> -->
           <div class="" *ngIf="maximizeChatFlag && (enableIGOTAIFlag || enableSupportAI)">
             <!-- //NOSONAR --><mat-icon [matTooltip]="Minimize" class="cb-minimize cursor-pointer"
               (click)="minimizeChat()">minimize</mat-icon>
