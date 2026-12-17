@@ -78,6 +78,7 @@
   </div>
 
   <!-- ── Karma Points ─────────────────────────────────────────── -->
+  @if (karmaLeaderBoard?.disableKarmaPoints !== true) {
   <div class="klb-top-section">
     <p class="klb-top-desc">{{ 'karmaLeaderboard.topDesc' | translate }}
     </p>
@@ -102,8 +103,10 @@
   </div>
 
   <div class="klb-divider"></div>
+  }
 
   <!-- ── Karma Coins ──────────────────────────────────────────── -->
+  @if (karmaLeaderBoard?.disableKarmaCoins !== true) {
   <div class="klb-top-section klb-top-section--coins">
     <div class="klb-top-title" role="heading" aria-level="2">{{ 'karmaLeaderboard.karmaCoins' | translate }}</div>
     <p class="klb-top-desc">{{ 'karmaLeaderboard.karmaCoinsDesc' | translate }}
@@ -130,7 +133,10 @@
 
   <div class="klb-divider"></div>
   }
+  }
 
+  <!-- ── Leaderboard ──────────────────────────────────────────── -->
+  @if (karmaLeaderBoard?.disableLeaderBoard !== true) {
   @if (rank1) {
 
   <!-- ── Section heading ──────────────────────────────────────── -->
@@ -305,6 +311,7 @@
   <p class="klb-empty-title">{{ leaderboardUnavailableTitle }}</p>
   <p class="klb-empty-desc">{{ leaderboardUnavailableMessage }}</p>
 </div>
+}
 }
 </div><!-- /klb-card -->
 }
