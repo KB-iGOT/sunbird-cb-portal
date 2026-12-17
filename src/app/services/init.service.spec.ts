@@ -274,7 +274,9 @@ describe('InitService', () => {
       expect(http.get).toHaveBeenCalledWith('/profile/id1')
     })
 
-    it('skips the global config on public routes and loads the welcome page profile', async () => {
+    it('loads authenticated form config and profile on the welcome route', async () => {
+      const user = fullProfile()
+      routes['/profile'] = { result: { response: user } }
       setUrl('/public/welcome')
       await service.init()
       expect(formConfigSvc.getForm).not.toHaveBeenCalled()
