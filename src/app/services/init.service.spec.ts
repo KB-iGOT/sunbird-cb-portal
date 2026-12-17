@@ -279,16 +279,10 @@ describe('InitService', () => {
       routes['/profile'] = { result: { response: user } }
       setUrl('/public/welcome')
       await service.init()
-      expect(formConfigSvc.getForm).not.toHaveBeenCalled()
-      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
-        request: {
-          type: 'page',
-          subType: 'application-config',
-          action: 'page-configuration',
-          component: 'portal',
-          rootOrgId: '*',
-        },
-      })
+      // /public/welcome is the logged-in Parichay callback: it reads the session forms, not the public one
+      expect(formConfigSvc.getForm).toHaveBeenCalledWith(user, 'portal', 'global-web', 2)
+      expect(formConfigSvc.getForm).toHaveBeenCalledWith(user, 'portal', 'application-config-web', 2)
+      expect(http.post).not.toHaveBeenCalledWith('/apis/v1/form/read', expect.anything())
       expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
       expect(http.get).toHaveBeenCalledWith('/profile')
     })
