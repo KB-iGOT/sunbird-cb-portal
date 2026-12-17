@@ -30,7 +30,15 @@ function run(obs: any) {
 }
 
 describe('AppEnrollmentResolverService: player enrolment gate', () => {
-  afterEach(() => window.history.pushState({}, '', '/'))
+  let consoleError: jest.SpyInstance
+
+  // the resolver logs failed calls on purpose; keep that out of the test output
+  beforeEach(() => { consoleError = jest.spyOn(console, 'error').mockImplementation(() => {}) })
+
+  afterEach(() => {
+    consoleError.mockRestore()
+    window.history.pushState({}, '', '/')
+  })
 
   it('lets an enrolled learner in, from a fresh fetch, and caches the list', () => {
     const { service, http, dataTransfer, router } = setup({ post: of({ result: { courses: [ENROLLED] } }) })
@@ -57,6 +65,7 @@ describe('AppEnrollmentResolverService: player enrolment gate', () => {
     const { values } = run(service.resolve(route({ collectionId: COURSE }), {} as any))
     expect(router.navigate).toHaveBeenCalledWith(['/app/toc', COURSE, 'overview'])
     expect(values).toEqual([])
+    expect(consoleError).toHaveBeenCalledWith('AppEnrollmentResolverService: enrollment fetch failed', expect.any(Error))
   })
 
   it('uses the cache without a call when it holds this collection', () => {
