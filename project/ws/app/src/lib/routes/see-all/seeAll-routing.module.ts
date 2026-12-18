@@ -71,6 +71,18 @@ const routes: Routes = [
       pageId: 'explore-by-theme',
     },
   },
+  {
+    // Generic see-all for card strips (contentConfig.contentIds, no pills): same UI, no theme dropdown
+    path: 'strip',
+    pathMatch: 'full',
+    component: SeeAllExploreByThemeComponent,
+    data: {
+      pageType: 'feature',
+      pageKey: 'seeAll',
+      pageId: 'strip',
+      mode: 'strip',
+    },
+  },
 ]
 @NgModule({
   declarations: [],

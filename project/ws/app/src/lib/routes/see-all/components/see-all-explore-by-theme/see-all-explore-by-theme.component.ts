@@ -35,6 +35,9 @@ export class SeeAllExploreByThemeComponent implements OnInit {
 
   private visiblePills: any[] = []
 
+  /** true on the `strip` route: a single strip's contentIds, no theme dropdown */
+  isStripMode = signal(false)
+
   themeOptions = signal<{ label: string, pill: any }[]>([])
   themeSelected = signal('')
   themeContentMap = signal<Record<string, NsContent.IContent[]>>({})
@@ -92,7 +95,7 @@ export class SeeAllExploreByThemeComponent implements OnInit {
       widgetData: {
         content,
         cardSubType: 'card-portrait',
-        context: { pageSection: 'exploreByTheme', position: idx },
+        context: { pageSection: this.sectionConfig()?.sectionKey || 'exploreByTheme', position: idx },
       },
     })),
   )
@@ -105,6 +108,8 @@ export class SeeAllExploreByThemeComponent implements OnInit {
   })
 
   ngOnInit() {
+    this.isStripMode.set(this.activated.snapshot.data && this.activated.snapshot.data.mode === 'strip')
+
     this.valueSvc.isLtMedium$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(isLtMedium => this.screenSizeIsLtMedium.set(isLtMedium))
@@ -131,7 +136,22 @@ export class SeeAllExploreByThemeComponent implements OnInit {
 
   applySection(configData: any) {
     const homeSection: any[] = (configData && configData.homeSection) ? configData.homeSection : []
-    const section = homeSection.find((homeSec: any) => homeSec.sectionKey === 'exploreByTheme')
+    const themeParam = this.activated.snapshot.queryParamMap.get('theme')
+
+    if (this.isStripMode()) {
+      const stripSection = this.findStripSection(homeSection, this.keyData, themeParam)
+      if (stripSection) {
+        this.applyStripSection(stripSection)
+      } else {
+        this.loader.set(false)
+      }
+      return
+    }
+
+    const sectionKey = this.keyData || 'exploreByTheme'
+    const section = homeSection.find((homeSec: any) => homeSec.sectionKey === sectionKey) ||
+      homeSection.find((homeSec: any) => homeSec.sectionKey === 'exploreByTheme')
+
     const allThemesOption = { label: this.ALL_THEMES_LABEL, pill: null }
     if (!section) {
       this.themeOptions.set([allThemesOption])
@@ -151,7 +171,6 @@ export class SeeAllExploreByThemeComponent implements OnInit {
       return
     }
 
-    const themeParam = this.activated.snapshot.queryParamMap.get('theme')
     const initialTheme = themeParam || section.defaultPillKey || visiblePills[0].pillLabel || visiblePills[0].pillKey
     this.themeOptions.set([
       allThemesOption,
@@ -162,6 +181,33 @@ export class SeeAllExploreByThemeComponent implements OnInit {
 
     this.visiblePills = visiblePills
     this.loadThemeContent(this.themeSelected())
+  }
+
+  /**
+   * Finds the strip section (contentConfig.contentIds) to show: the one whose sectionKey equals `key`,
+   * else the one whose header / sectionKey equals `theme`.
+   */
+  private findStripSection(homeSection: any[], key: string, themeParam: string | null) {
+    const hasContentIds = (sec: any) =>
+      !!(sec && sec.contentConfig && Array.isArray(sec.contentConfig.contentIds) && sec.contentConfig.contentIds.length)
+    const keySection = key ? homeSection.find((sec: any) => sec.sectionKey === key && hasContentIds(sec)) : null
+    if (keySection || !themeParam) {
+      return keySection || null
+    }
+    const theme = themeParam.trim().toLowerCase()
+    return homeSection.find((sec: any) =>
+      hasContentIds(sec) &&
+      ((sec.header || '').trim().toLowerCase() === theme || (sec.sectionKey || '').toLowerCase() === theme)) || null
+  }
+
+  private applyStripSection(stripSection: any) {
+    const label = stripSection.header || stripSection.sectionKey
+    const stripPill = { pillKey: stripSection.sectionKey, pillLabel: label, contentConfig: stripSection.contentConfig }
+    this.sectionConfig.set(stripSection)
+    this.themeOptions.set([{ label, pill: stripPill }])
+    this.themeSelected.set(label)
+    this.visiblePills = [stripPill]
+    this.loadThemeContent(label)
   }
 
   private loadThemeContent(themeLabel: string) {
