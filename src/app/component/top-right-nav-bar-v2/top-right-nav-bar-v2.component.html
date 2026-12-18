@@ -19,7 +19,7 @@
     <mat-menu #menu="matMenu" xPosition="before" class="my-notifications" (closed)="onMenuClosed()">
       <div class="notification-container p-4 w-[353px] bg-white rounded-[10px] font-normal cursor-default">
         @if (showDropdown()) {
-        <sb-uin-notification-dropdown [showIcon]="true" (viewAllClick)="viewAllClick($event)" [config]="item().config"
+        <sb-uin-notification-dropdown [showIcon]="true" (viewAllClick)="viewAllClick($event)" [config]="item()?.config"
           [unRead]="notificationsCount()">
         </sb-uin-notification-dropdown>
         }
