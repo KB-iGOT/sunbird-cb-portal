@@ -366,25 +366,29 @@ export class InitService {
   }
 
   private async fetchDefaultConfig(useStaticConfig = false, user: any = null): Promise<NsInstanceConfig.IConfig> {
-    let publicConfig: NsInstanceConfig.IConfig | any
-    try {
-      if (useStaticConfig) {
-        // public / preview / creator routes: load the static json, skip the protected form read
-        publicConfig = await firstValueFrom(this.http
-          .get<NsInstanceConfig.IConfig>(`${this.baseUrl}/application.config.json`))
-      } else {
+    let publicConfig: NsInstanceConfig.IConfig | any = null
+    if (!useStaticConfig) {
+      try {
         const clientVersion = this.configSvc?.globalConfig?.formClientVersion?.['application-config-web'] || 1.0
         const response: any = await firstValueFrom(
           this.formConfigSvc.getForm(user, 'portal', 'application-config-web', clientVersion))
         publicConfig = response?.result?.data || response?.result?.form?.data
+      } catch (e) {
+        // a logged-out user on a protected route (e.g. a pasted /page/home) has no session: the read fails
+        this.logger.warn('InitService: Failed to load application config from form API', e)
       }
-      if (!publicConfig) {
-        throw new Error('InitService: Empty application config received from form API')
+    }
+    // public / preview / creator routes, and any user the protected read failed for, have no session:
+    // use the public form read, which this environment answers with its own values (login URL, portal URLs)
+    if (!publicConfig) {
+      try {
+        publicConfig = await this.readPublicAppConfig()
+      } catch (e) {
+        // last resort: the static file can carry another environment's values (UAT has served production's)
+        this.logger.error('InitService: Failed to load application config from public form API, falling back to static file', e)
+        publicConfig = await firstValueFrom(this.http
+          .get<NsInstanceConfig.IConfig>(`${this.baseUrl}/application.config.json`))
       }
-    } catch (e) {
-      console.error('InitService: Failed to load application config from form API, falling back to static file', e)
-      publicConfig = await firstValueFrom(this.http
-        .get<NsInstanceConfig.IConfig>(`${this.baseUrl}/application.config.json`))
     }
     alignLoginWithPortal(publicConfig)
     if (publicConfig.npsCategory) {
@@ -412,6 +416,24 @@ export class InitService {
       this.configSvc.iGOTAIConfig = publicConfig.iGOTAI.web
     }
     return publicConfig
+  }
+
+  /** The application config from the public form read (no session needed); throws when it fails or is empty */
+  private async readPublicAppConfig(): Promise<NsInstanceConfig.IConfig> {
+    const response: any = await firstValueFrom(this.http.post<any>('/apis/v1/form/read', {
+      request: {
+        type: 'page',
+        subType: 'application-config',
+        action: 'page-configuration',
+        component: 'portal',
+        rootOrgId: '*',
+      },
+    }))
+    const config = response?.result?.form?.data || response?.result?.data
+    if (!config) {
+      throw new Error('InitService: Empty application config received from public form API')
+    }
+    return config
   }
 
   /**

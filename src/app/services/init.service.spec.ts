@@ -140,6 +140,7 @@ describe('InitService', () => {
     userPreference = { initialize: jest.fn() }
     http = {
       get: jest.fn((url: string) => routes[url] instanceof Error ? throwError(() => routes[url]) : of(routes[url])),
+      post: jest.fn(() => of({ result: { form: { data: appConfig } } })),
     }
     npsSvc = { getFeedStatus: jest.fn().mockReturnValue(of({ result: { response: {} } })) }
     translate = { setDefaultLang: jest.fn(), use: jest.fn() }
@@ -277,7 +278,16 @@ describe('InitService', () => {
       setUrl('/public/welcome')
       await service.init()
       expect(formConfigSvc.getForm).not.toHaveBeenCalled()
-      expect(http.get).toHaveBeenCalledWith('/base/application.config.json')
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+        request: {
+          type: 'page',
+          subType: 'application-config',
+          action: 'page-configuration',
+          component: 'portal',
+          rootOrgId: '*',
+        },
+      })
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
       expect(http.get).toHaveBeenCalledWith('/profile')
     })
 
@@ -447,7 +457,7 @@ describe('InitService', () => {
       expect(configSvc.instanceConfig).toBe(appConfig)
     })
 
-    it('loads the static file for public routes and skips optional parts', async () => {
+    it('loads from the public form read for public routes and skips optional parts', async () => {
       delete appConfig.npsCategory
       delete appConfig.iGOTAI
       delete appConfig.indexHtmlMeta.description
@@ -459,6 +469,17 @@ describe('InitService', () => {
       setUrl('/public/x')
       await (service as any).fetchDefaultConfig(true)
       expect(formConfigSvc.getForm).not.toHaveBeenCalled()
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+        request: {
+          type: 'page',
+          subType: 'application-config',
+          action: 'page-configuration',
+          component: 'portal',
+          rootOrgId: '*',
+        },
+      })
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
+      expect(configSvc.instanceConfig).toBe(appConfig)
       expect(localStorage.getItem('npsCategory')).toBeNull()
       expect(configSvc.iGOTAIConfig).toBeUndefined()
     })
@@ -469,8 +490,48 @@ describe('InitService', () => {
       expect(configSvc.instanceConfig.telemetryConfig.endpoint).toBe('pub')
     })
 
-    it('falls back to the static file when the form api fails or is empty', async () => {
+    it('falls back to the static file when the public form read fails or is empty', async () => {
+      http.post.mockReturnValue(of({ result: {} }))
+      setUrl('/public/x')
+      await (service as any).fetchDefaultConfig(true)
+      expect(http.get).toHaveBeenCalledWith('/base/application.config.json')
+      expect(configSvc.instanceConfig).toBe(appConfig)
+    })
+
+    it('falls back to the public form read when the protected read fails (logged-out user on a protected route)', async () => {
+      formConfigSvc.getForm.mockReturnValue(throwError(() => new Error('419')))
+      const uatConfig = { ...appConfig, portalUrls: { igot: 'https://uat.example/' } }
+      http.post.mockReturnValue(of({ result: { form: { data: uatConfig } } }))
+      await (service as any).fetchDefaultConfig(false, null)
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+        request: {
+          type: 'page',
+          subType: 'application-config',
+          action: 'page-configuration',
+          component: 'portal',
+          rootOrgId: '*',
+        },
+      })
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
+      expect(configSvc.instanceConfig).toBe(uatConfig)
+    })
+
+    it('falls back to the public form read when the protected read is empty', async () => {
       formConfigSvc.getForm.mockReturnValue(of(null))
+      await (service as any).fetchDefaultConfig()
+      expect(http.post).toHaveBeenCalledWith('/apis/v1/form/read', expect.anything())
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
+      expect(configSvc.instanceConfig).toBe(appConfig)
+    })
+
+    it('does not call the public form read when the protected read succeeds', async () => {
+      await (service as any).fetchDefaultConfig()
+      expect(http.post).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the static file only when both form reads fail', async () => {
+      formConfigSvc.getForm.mockReturnValue(throwError(() => new Error('419')))
+      http.post.mockReturnValue(throwError(() => new Error('500')))
       await (service as any).fetchDefaultConfig()
       expect(http.get).toHaveBeenCalledWith('/base/application.config.json')
       expect(configSvc.instanceConfig).toBe(appConfig)
