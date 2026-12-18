@@ -4,6 +4,7 @@ import { Platform } from '@angular/cdk/platform'
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router'
 import { learnerSessionResources, WidgetContentService } from '@sunbird-cb/toc'
 import { LiLearnerSession } from '@sunbird-cb/live-interaction'
+import { ServerClockService } from '@sunbird-cb/utils-v2'
 import { By } from '@angular/platform-browser'
 import { BehaviorSubject } from 'rxjs'
 
@@ -50,6 +51,7 @@ describe('PlayerOfflineSessionComponent', () => {
         { provide: WidgetContentService, useValue: { sessionContentData, tocConfigData: new BehaviorSubject<any>({}) } },
         { provide: ActivatedRoute, useValue: { queryParamMap } },
         { provide: Platform, useValue: { ANDROID: false, IOS: false, WEBKIT: false, SAFARI: false } },
+        { provide: ServerClockService, useValue: { now: () => new Date(2026, 11, 4, 9).getTime() } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -211,7 +213,11 @@ describe('PlayerOfflineSessionComponent', () => {
   })
 
   describe('Live Interaction with the learner session provided', () => {
+    /** the server's clock; the device's is set far off to show it is never read */
+    let serverNow: number
     beforeEach(() => {
+      serverNow = new Date(2026, 11, 4, 9, 30).getTime()
+      jest.spyOn(Date, 'now').mockReturnValue(new Date(2030, 0, 1).getTime())
       TestBed.resetTestingModule()
       TestBed.configureTestingModule({
         declarations: [PlayerOfflineSessionComponent],
@@ -220,6 +226,7 @@ describe('PlayerOfflineSessionComponent', () => {
           { provide: ActivatedRoute, useValue: { queryParamMap } },
           { provide: Platform, useValue: { ANDROID: false, IOS: false, WEBKIT: false, SAFARI: false } },
           { provide: LiLearnerSession, useValue: {} },
+          { provide: ServerClockService, useValue: { now: () => serverNow } },
           {
             provide: Router,
             useValue: { url: '/viewer/offline-session/do_session_1?resource=grp_1', navigate: jest.fn(), navigateByUrl: jest.fn() },
@@ -270,6 +277,40 @@ describe('PlayerOfflineSessionComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/app/toc', 'do_prog', 'overview'], { queryParams: { batchId: 'b1' } })
       component.liBackToHome()
       expect(router.navigateByUrl).toHaveBeenCalledWith('/page/home')
+    })
+
+    afterEach(() => jest.restoreAllMocks())
+
+    function withStart(startDate: any) {
+      component.widgetData = { identifier: 'do_session_1', content: { ...CONTENT, sessionData: { ...SESSION, startDate } } }
+    }
+
+    it('the session day comes from the server date: today, upcoming, past', () => {
+      selectWithBatch(7)
+      const stage = () => fixture.debugElement.query(By.css('sb-uic-li-participant'))
+      expect(component.liDay).toBe('today')
+      expect(stage().properties['sessionDay']).toBe('today')
+
+      serverNow = new Date(2026, 11, 3, 23, 59).getTime()
+      fixture.detectChanges()
+      expect(component.liDay).toBe('upcoming')
+      expect(stage().properties['sessionDay']).toBe('upcoming')
+
+      serverNow = new Date(2026, 11, 5, 0, 1).getTime()
+      fixture.detectChanges()
+      expect(component.liDay).toBe('past')
+      expect(stage().properties['sessionDay']).toBe('past')
+    })
+
+    it('reads a start date with a time part, and gives no day without a usable date', () => {
+      withStart('2026-12-04T00:00:00Z')
+      expect(component.liDay).toBe('today')
+      withStart('')
+      expect(component.liDay).toBeNull()
+      withStart(undefined)
+      expect(component.liDay).toBeNull()
+      withStart('04/12/2026')
+      expect(component.liDay).toBeNull()
     })
 
     it('keeps the placeholder when the URL has no batch', () => {

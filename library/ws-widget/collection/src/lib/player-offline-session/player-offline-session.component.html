@@ -73,6 +73,7 @@
                         <div *ngIf="liveInteractionOn && current.liContext; else liPlaceholder" class="stage__li">
                             <sb-uic-li-participant [context]="current.liContext"
                                 [title]="current.resource?.title || ''" [returnTo]="liReturnTo" [program]="liProgram"
+                                [sessionDay]="liDay"
                                 (backToProgram)="liBackToProgram()" (backToHome)="liBackToHome()"></sb-uic-li-participant>
                         </div>
                         <ng-template #liPlaceholder>
