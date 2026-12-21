@@ -36,6 +36,7 @@ import {
   ValueService,
   UtilityService,
   EventService,
+  SearchJourneyService,
   WsEvents,
   // NsInstanceConfig,
 } from '@sunbird-cb/utils-v2'
@@ -66,6 +67,7 @@ import { trigger, style, animate, transition } from '@angular/animations'
 import { DialogBoxComponent } from '../dialog-box/dialog-box.component'
 import { isKarmaWalletTourSnoozed } from '../app-tour/karma-wallet-tour-snooze'
 import * as _ from 'lodash'
+import { SearchCategory, SearchCategoryTelemetryTag } from '@ws/app/src/lib/routes/search-v3/models/search-v3.model'
 
 // Anchor on the "Achievement" heading in profile-view-v2, scrolled to from the bottom nav
 const ACHIEVEMENT_SECTION_ID = 'achievement-section'
@@ -160,6 +162,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     private readonly breakpointObserver: BreakpointObserver,
     private readonly enrollmentSummaryState: EnrollmentSummaryStateService,
     private formConfigSvc: FormConfigService,
+    private searchJourneySvc: SearchJourneyService,
   ) {
     effect(() => {
       if (this.leftNavBarIsOpen()) {
@@ -620,14 +623,17 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
           && queryParams?.tab !== 'explore-content'
         const data = isGlobalSearch && queryParams?.q
           ? this.buildSearchImpressionData(pageContext, queryParams)
-          : { pageContext }
+          : { pageContext, ...this.getContentPageJourneyCdata(event.urlAfterRedirects) }
         const objectType = _.get(this.route.snapshot, 'queryParams.primaryCategory', '')
         this.raiseAppStartTelemetry()
-        if (data.pageContext.pageId && data.pageContext.module) {
-          this.telemetrySvc.sendEmptyObjectForNextImpression()
-          this.telemetrySvc.impression(data, objectType)
-        } else {
-          this.telemetrySvc.impression()
+        const skipImpression = (this.router.currentNavigation()?.extras.info as any)?.skipImpression
+        if (!skipImpression) {
+          if (data.pageContext.pageId && data.pageContext.module) {
+            this.telemetrySvc.sendEmptyObjectForNextImpression()
+            this.telemetrySvc.impression(data, objectType)
+          } else {
+            this.telemetrySvc.impression()
+          }
         }
         this.currentRouteData = []
         this.activeMenu = localStorage.getItem('activeMenu')
@@ -665,9 +671,20 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
         type: isCorrected ? 'search-query-corrected' : 'search-query-not-corrected',
         rollup: { l1: actualQuery },
       },
-      tags: queryParams.category ? queryParams.category.split(',') : [],
+      tags: queryParams.category
+        ? queryParams.category.split(',').map(
+          (category: string) => SearchCategoryTelemetryTag[category as SearchCategory] || category
+        )
+        : [],
       edata: { type: 'page' },
+      cdata: [this.searchJourneySvc.getCdata()],
     }
+  }
+
+  private getContentPageJourneyCdata(url: string | undefined) {
+    const contentId = /^\/app\/(?:toc\/(?:ext\/)?|event-hub\/home\/)([^/?#]+)/.exec(url || '')?.[1]
+    const cdata = contentId ? this.searchJourneySvc.getCdataForContent(contentId) : null
+    return cdata ? { cdata: [cdata] } : null
   }
 
   setAchivements() {
