@@ -3,7 +3,7 @@
     [ngClass]="optionsInGrid ? 'quiz-options-grid' : 'flex flex-1 flex-column'">
     <div *ngFor="let option of question?.options">
         <!-- =={{option?.isCorrect}}=={{showAns}} -->
-        <mat-radio-button disableRipple  #btn class="flex flex-1 padding-s quiz-radio-button margin-top-s" [ngClass]="{
+        <mat-radio-button disableRipple #btn class="flex flex-1 padding-s quiz-radio-button sca-option-radio margin-top-s" [ngClass]="{
     'correct-answer-sca':
       (showAns && option?.isCorrect && isSelected(option)) ||
       (showAns && option?.isCorrect),
@@ -12,20 +12,20 @@
     'ws-mat-accent-border-active ': (btn.checked)
   }" [value]="option.optionId" (change)="updateParent(option.optionId, btn.checked)" [checked]="isSelected(option)">
             <span class="wrap-mat-radio-label">
-                <span class="mat-body-2 font-700" *ngIf="showAns && !option?.isCorrect && isSelected(option)" [innerHtml]="getSanitizeString(option?.text)">
-                    
+                <span class="mat-body-2 font-700" *ngIf="showAns && !option?.isCorrect && isSelected(option)"
+                    [innerHtml]="getSanitizeString(option?.text)">
+
                 </span>
                 <span [ngClass]="{
         'correct-option':
           (showAns && option?.isCorrect && isSelected(option)) ||
           (showAns && option?.isCorrect)
       }" [hidden]="showAns && !option?.isCorrect && isSelected(option)">
-                    <span class="mat-body-2 font-700 html-option" [innerHtml]="getSanitizeString(option?.text)"></span> 
+                    <span class="mat-body-2 font-700 html-option" [innerHtml]="getSanitizeString(option?.text)"></span>
                 </span>
             </span>
         </mat-radio-button>
-        <div class="background-well padding-left-m padding-xs"
-            *ngIf="showAns && isSelected(option) && option?.hint">
+        <div class="background-well padding-left-m padding-xs" *ngIf="showAns && isSelected(option) && option?.hint">
             <mat-error *ngIf="showAns && !option?.isCorrect && isSelected(option)">
                 <p class="margin-remove mat-body-2" i18n="option explanation label">
                     Explanation:
