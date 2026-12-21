@@ -1,5 +1,5 @@
 import { Component, HostListener, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core'
-import { ZohoFormService } from '../../../header/header/zoho-form.service'
+import { ZohoLearnerFormService } from './zoho-learner-form.service'
 import { DialogBoxComponent as ZohoDialogComponent } from '@ws/app'
 import { HttpClient } from '@angular/common/http'
 import { DomSanitizer } from '@angular/platform-browser'
@@ -70,8 +70,8 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
     secondaryHelpPhone?: string
   } = {};
   zohoHtml: any
-  zohoUrl: any = '/assets/static-data/support-html/zoho_karmayogi_form.html'
-  constructor(private zohoFormService: ZohoFormService, private http: HttpClient,
+  zohoUrl: any = '/assets/static-data/support-html/zoho_learner_portal_form.html'
+  constructor(private zohoLearnerFormService: ZohoLearnerFormService, private http: HttpClient,
     private sanitizer: DomSanitizer, public dialog: MatDialog, private snackBar: MatSnackBar) {
 
   }
@@ -155,7 +155,7 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
   onRaiseTicket(): void {
     // Navigate to ticket form or external URL
     // window.open('https://igot.gov.in/support', '_blank');
-    this.dialog.open(ZohoDialogComponent, {
+    const dialogRef = this.dialog.open(ZohoDialogComponent, {
       width: 'auto',
       height: '100vh',
       maxWidth: '100vw',
@@ -169,29 +169,15 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
         value: this.zohoHtml,
       },
     })
-    setTimeout(() => {
-      this.initializeZohoForm()
-    }, 300)
+    // Form markup is injected via [innerHTML]; wire it up once it is in the DOM
+    dialogRef.afterOpened().subscribe(() => this.initializeZohoForm())
   }
 
   private initializeZohoForm(): void {
     try {
-      // Expose all form handlers to window for HTML event bindings
-      (window as any).handleIssueType = (sel: any) => { this.zohoFormService.handleIssueTypeChange(sel); return true }
-      (window as any).toggleCentreState = (sel: any) => { this.zohoFormService.toggleCentreState(sel); return true }
-      (window as any).toggleAIS = (sel: any) => { this.zohoFormService.toggleAIS(sel); return true }
-      (window as any).zsRenderBrowseFileAttachment = (filePath: string, element: any) => { this.zohoFormService.handleFileAttachment(filePath, element); return true }
-      (window as any).zsRegenerateCaptcha = () => { this.zohoFormService.loadCaptcha(); return true }
-      (window as any).zsResetWebForm = (id: string) => { this.zohoFormService.resetForm(id); return true }
-      (window as any).zsValidateMandatoryFields = () => { return this.zohoFormService.validateAndSubmitForm() }
-      (window as any).zsGetAttachedFilesCount = () => { return this.zohoFormService.getAttachedFilesCount() }
-
-      this.zohoFormService.loadCaptcha()
-      this.zohoFormService.patchUserDataFromConfig()
-      this.zohoFormService.initializeAttachmentZone()
+      this.zohoLearnerFormService.init()
     } catch (error) {
       console.error('Error initializing Zoho form:', error)
-      this.zohoFormService.loadCaptcha()
     }
   }
 
