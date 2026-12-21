@@ -21,7 +21,9 @@
     "!/Casestudy-tool",
     "!/Casestudy-tool/**",
     "!/mligot",
-    "!/mligot/**"
+    "!/mligot/**",
+    "!/rts",
+    "!/rts/**"
   ],
   "assetGroups": [
     {

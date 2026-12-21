@@ -23,6 +23,15 @@ import { WidgetContentService } from '@sunbird-cb/toc'
 })
 export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('mobileOpenInNewTab', { read: ElementRef }) mobileOpenInNewTab !: ElementRef<HTMLAnchorElement>
+  /** the content's frame: only its messages (and its nested frames') are content events */
+  @ViewChild('iframeElem', { read: ElementRef }) iframeElem?: ElementRef<HTMLIFrameElement>
+  /** the window openInNewTab opened, for content that can't be framed */
+  private contentPopup: Window | null = null
+  /**
+   * One handler reference, so ngOnDestroy removes the listener it added. (A fresh `.bind(this)` each time left every
+   * viewer's listener on window: after N contents, each message raised N telemetry events.)
+   */
+  private readonly messageHandler = (event: MessageEvent) => this.receiveMessage(event)
   @Input() htmlContent: NsContent.IContent | null = null
   @Input() isMobileApp = false
   iframeUrl: SafeResourceUrl | null = null
@@ -131,7 +140,7 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
     // driver is launched - see publishScorm2004Api.
     (window as any).API = this.scormAdapterService
     // if (window.addEventListener) {
-    window.addEventListener('message', this.receiveMessage.bind(this))
+    window.addEventListener('message', this.messageHandler)
     // }
     // else {
     //   (<any>window).attachEvent('onmessage', this.receiveMessage.bind(this))
@@ -240,8 +249,8 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
-    window.removeEventListener('message', this.receiveMessage)
-    window.removeEventListener('onmessage', this.receiveMessage)
+    window.removeEventListener('message', this.messageHandler)
+    this.contentPopup = null
     delete (window as any).API_1484_11
     if (this.mutationObserver) {
       this.mutationObserver.disconnect()
@@ -1437,17 +1446,49 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
       [`/app/toc/${this.htmlContent ? this.htmlContent.identifier : ''}/overview`],
       { queryParams: { primaryCategory: this.htmlContent ? this.htmlContent.primaryCategory : '' } })
   }
+  /**
+   * A window message as a content interact event. Only the content's own messages count: every other window message
+   * (the chatbot, the accessibility widget, other iframes, extensions) used to raise an interact event too. A message
+   * with nothing in it is not an event either.
+   */
   receiveMessage(msg: any) {
-    // /* tslint:disable-next-line */
-    // console.log("msg=>", msg)
+    if (!msg || !this.isFromContent(msg.source)) {
+      return
+    }
     if (msg.data) {
       this.raiseTelemetry(msg.data)
-    } else {
+    } else if (msg.message) {
       this.raiseTelemetry({
         event: msg.message,
         id: msg.id,
       })
     }
+  }
+
+  /** the sender is the content: its iframe, a frame nested in it (SCORM drivers), or the window openInNewTab opened */
+  private isFromContent(source: any): boolean {
+    const frame = this.iframeElem && this.iframeElem.nativeElement ? this.iframeElem.nativeElement.contentWindow : null
+    const popup = this.contentPopup
+    if (!source || (!frame && !popup)) {
+      return false
+    }
+    let current: any = source
+    try {
+      // window.parent can be read across origins; 10 levels is far deeper than any package nests
+      for (let depth = 0; depth < 10 && current; depth += 1) {
+        if (current === frame || current === popup) {
+          return true
+        }
+        const parent = current.parent
+        if (!parent || parent === current) {
+          return false
+        }
+        current = parent
+      }
+    } catch (_e) {
+      return false
+    }
+    return false
   }
   openInNewTab() {
     if (this.htmlContent) {
@@ -1476,6 +1517,7 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
              width=${(65 * width) / 100},
              height=${(70 * height) / 100}`,
         )
+        this.contentPopup = isWindowOpen
         if (isWindowOpen === null) {
           const msg = 'The pop up window has been blocked by your browser, please unblock to continue.'
           this.snackBar.open(msg, 'X')

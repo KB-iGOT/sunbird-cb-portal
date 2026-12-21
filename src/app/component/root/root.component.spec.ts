@@ -367,6 +367,15 @@ describe('RootComponent', () => {
   })
 
   describe('simple helpers', () => {
+    it('openLiveInteraction goes back to the player URL the Live Interaction PiP gives', () => {
+      const ctx = { programId: 'p', batchId: 'b', sessionId: 's', groupId: 'g' }
+      component.openLiveInteraction({ context: ctx, returnTo: '/viewer/offline-session/s?resource=g' })
+      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/viewer/offline-session/s?resource=g')
+      mockRouter.navigateByUrl.mockClear()
+      component.openLiveInteraction({ context: ctx, returnTo: null })
+      expect(mockRouter.navigateByUrl).not.toHaveBeenCalled()
+    })
+
     it('reloadPage should not throw', () => {
       expect(() => component.reloadPage()).not.toThrow()
     })

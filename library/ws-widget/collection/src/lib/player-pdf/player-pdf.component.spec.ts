@@ -69,6 +69,55 @@ describe('PlayerPdfComponent', () => {
     })
   })
 
+  describe('fitToWidth', () => {
+    // an A4 landscape page: 842pt wide, drawn at zoom x 4/3 CSS px per pt
+    function setUp(boxWidth: number, startZoom = 1) {
+      const box = document.createElement('div')
+      Object.defineProperty(box, 'clientWidth', { value: boxWidth })
+      const inner = document.createElement('div')
+      box.appendChild(inner)
+      component.pdfContainer = { nativeElement: inner }
+      // tslint:disable-next-line:no-any
+      ;(component as any).pdfInstance = {
+        getPage: () => Promise.resolve({ getViewport: ({ scale }: { scale: number }) => ({ width: 842 * scale, scale }) }),
+      }
+      component.currentPage.setValue(1)
+      component.zoom.setValue(startZoom)
+      // tslint:disable-next-line:no-any
+      component.widgetData = { disableTelemetry: true, fitToWidth: true } as any
+    }
+
+    // tslint:disable-next-line:no-any
+    const render = () => (component as any).render()
+
+    it('shrinks the first render to the box width', async () => {
+      setUp(900)
+      expect(await render()).toBe(false)
+      expect(component.zoom.value).toBe(Math.floor((900 / (842 * 96 / 72)) * 100) / 100)
+    })
+
+    it('never zooms past 100% in a wide box', async () => {
+      setUp(5000, 0.5)
+      await render()
+      expect(component.zoom.value).toBe(1)
+    })
+
+    it('does not go below the minimum zoom', async () => {
+      setUp(50)
+      await render()
+      expect(component.zoom.value).toBe(component.MIN_SCALE)
+    })
+
+    it('fits only on the first render, so the zoom buttons keep working', async () => {
+      setUp(900)
+      // tslint:disable-next-line:no-any
+      expect((component as any).fitToWidthDone).toBe(false)
+      await render()
+      // tslint:disable-next-line:no-any
+      expect((component as any).fitToWidthDone).toBe(true)
+    })
+  })
+
   describe('refresh', () => {
     it('should trigger a new render', () => {
       // tslint:disable-next-line:no-any

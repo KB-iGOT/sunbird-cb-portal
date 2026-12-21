@@ -75,6 +75,8 @@ import { KarmaLeaderboardV2Module } from './home/home-v2/karma-leaderboard-v2/ka
 import { AppNavBarV2Component } from './component/app-nav-bar-v2/app-nav-bar-v2.component'
 import { GuidedTourModule, GuidedTourService } from 'igot-cb-tour-guide'
 import { AppTourSharedModule } from './component/app-tour/app-tour-shared.module'
+import { learnerLiveInteractionProviders } from './live-interaction/learner-li.providers'
+import { LiveInteractionPlayModule } from '@sunbird-cb/live-interaction'
 import { AdivaniTranslationService } from './services/adivani-translation.service'
 // @Injectable()
 // export class HammerConfig extends GestureConfig {
@@ -120,6 +122,8 @@ export function HttpLoaderFactory(http: HttpClient) {
     MandatoryNotificationModalComponent,
   ],
   imports: [
+    // the Live Interaction PiP in the shell (root.component.html)
+    LiveInteractionPlayModule,
     FormsModule,
     MatCheckboxModule,
     QuickTourModule,
@@ -171,6 +175,8 @@ export function HttpLoaderFactory(http: HttpClient) {
   ],
   bootstrap: [RootComponent],
   providers: [
+    // the learner's Live Interaction connection: at the root, so it outlives the player (learner spec §5.2)
+    ...learnerLiveInteractionProviders(),
     {
       deps: [InitService, LoggerService],
       multi: true,
