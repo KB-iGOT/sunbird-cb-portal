@@ -126,19 +126,22 @@ export class AiTutorComponent implements OnInit, AfterViewInit, AfterViewChecked
     this.selectedLearningStyle = this.learningStyle[0]
   }
 
+  /**
+   * Host of the AI tutor service, from iGOTAIConfig.aiTutor.aiTutorUrl (prod by default).
+   * The hosts are used as `wss://${host}/...`, so any scheme and trailing slash are dropped.
+   */
+  getAiTutorHost(): string {
+    const aiTutorUrl: string = this.configSvc?.iGOTAIConfig?.aiTutor?.aiTutorUrl || 'learning-ai.prod.karmayogibharat.net'
+    return aiTutorUrl.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '')
+  }
+
   ngOnInit() {
     this.isMobile = this.utilitySvc.isMobile
-    if (environment?.sitePath?.includes('portal.igotkarmayogi.gov.in')) {
-      this.authTokenHost = 'learning-ai.prod.karmayogibharat.net'
-      this.NoneSocketHost = 'learning-ai.prod.karmayogibharat.net'
-      this.SocraticeStyleHost = 'learning-ai.prod.karmayogibharat.net'
-      this.StorytellingHost = 'learning-ai.prod.karmayogibharat.net'
-    } else {
-      this.authTokenHost = 'learning-ai.uat.karmayogibharat.net'
-      this.NoneSocketHost = 'learning-ai.uat.karmayogibharat.net'
-      this.SocraticeStyleHost = 'learning-ai.uat.karmayogibharat.net'
-      this.StorytellingHost = 'learning-ai.uat.karmayogibharat.net'
-    }
+    const aiTutorHost = this.getAiTutorHost()
+    this.authTokenHost = aiTutorHost
+    this.NoneSocketHost = aiTutorHost
+    this.SocraticeStyleHost = aiTutorHost
+    this.StorytellingHost = aiTutorHost
     this.userInfo = this.configSvc && this.configSvc.userProfile
     this.websocketService.getJWTToken().subscribe((data: any) => {
       if (data && data['x-authenticated-user-token']) {

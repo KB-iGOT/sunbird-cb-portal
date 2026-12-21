@@ -45,4 +45,25 @@ describe('AiTutorComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy()
   })
+
+  describe('getAiTutorHost', () => {
+    const setAiTutorConfig = (iGOTAIConfig: any) => {
+      (TestBed.inject(ConfigurationsService) as any).iGOTAIConfig = iGOTAIConfig
+    }
+
+    it('should default to the prod host when aiTutorUrl is not configured', () => {
+      setAiTutorConfig(undefined)
+      expect(component.getAiTutorHost()).toBe('learning-ai.prod.karmayogibharat.net')
+    })
+
+    it('should use the configured aiTutorUrl host', () => {
+      setAiTutorConfig({ aiTutor: { aiTutorUrl: 'learning-ai.uat.karmayogibharat.net' } })
+      expect(component.getAiTutorHost()).toBe('learning-ai.uat.karmayogibharat.net')
+    })
+
+    it('should drop the scheme and trailing slash so it can be prefixed with wss://', () => {
+      setAiTutorConfig({ aiTutor: { aiTutorUrl: 'https://learning-ai.uat.karmayogibharat.net/' } })
+      expect(component.getAiTutorHost()).toBe('learning-ai.uat.karmayogibharat.net')
+    })
+  })
 })
