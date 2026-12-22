@@ -136,5 +136,16 @@ describe('AppChatbotComponent', () => {
       expect(panel!.classList).toContain('chatbot-panel')
       expect(panel!.classList).toContain('chatbot-with-ai-full')
     })
+
+    it('should not render the help (?) icon in the support AI header', () => {
+      component.enableSupportAI = true
+      openPanel()
+      component.currentFilter = 'support-ai'
+      fixture.detectChanges()
+      const controls = fixture.nativeElement.querySelector('.user-info-controls') as HTMLElement | null
+      expect(controls).not.toBeNull()
+      expect(controls!.querySelector('#help-icon')).toBeNull()
+      expect(controls!.querySelector('img[src*="help_icon"]')).toBeNull()
+    })
   })
 })

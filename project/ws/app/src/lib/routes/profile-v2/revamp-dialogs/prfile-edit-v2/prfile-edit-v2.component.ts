@@ -764,6 +764,15 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     // (profileEditConfigs.otherDetailsEdit.fields)
     this.applyConfiguredFieldRules()
 
+
+    if (this.isCadreStatus) {
+      const cadreBatchControl = this.profileForm.get('cadreBatch')
+      if (cadreBatchControl) {
+        cadreBatchControl.setValidators([Validators.required])
+        cadreBatchControl.updateValueAndValidity({ emitEvent: false })
+      }
+    }
+
     this.fetchCadreData()
     this.getMasterLanguage()
     this.valueCahngeMethosdsForOtherDetails()

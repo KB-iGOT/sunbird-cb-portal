@@ -244,14 +244,14 @@ describe('PrfileEditV2Component cadre / state service chain', () => {
     it('realigns a batch saved as a string so mat-select can match it', () => {
       component.profileForm = new FormBuilder().group({ cadreBatch: ['1962'] })
       component.yearArray = [1960, 1961, 1962]
-      ;(component as any).syncBatchValue()
+        ; (component as any).syncBatchValue()
       expect(component.profileForm.get('cadreBatch').value).toBe(1962)
     })
 
     it('leaves a batch alone when it is not among the options', () => {
       component.profileForm = new FormBuilder().group({ cadreBatch: ['1800'] })
       component.yearArray = [1960, 1961]
-      ;(component as any).syncBatchValue()
+        ; (component as any).syncBatchValue()
       expect(component.profileForm.get('cadreBatch').value).toBe('1800')
     })
 

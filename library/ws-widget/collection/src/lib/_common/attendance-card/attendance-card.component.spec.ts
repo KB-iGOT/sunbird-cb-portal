@@ -64,13 +64,13 @@ describe('AttendanceCardComponent template', () => {
     fixture = TestBed.createComponent(AttendanceCardComponent)
   })
 
-  it('shows the QR tile, the unmarked pill and the hint while attendance is not marked', () => {
+  it('shows the QR tile and the unmarked pill, with no hint line, while attendance is not marked', () => {
     fixture.componentInstance.session = { completionStatus: 1 } as any
     fixture.detectChanges()
     expect(el().querySelector('.att-card--marked')).toBeNull()
     expect(el().querySelector('.att-icon img')!.getAttribute('src')).toBe('/assets/icons/attendance_qr.svg')
     expect(el().querySelector('.att-status')!.textContent).toContain('attendancecard.unmarked')
-    expect(el().querySelector('.att-hint')!.textContent).toContain('attendancecard.afterBatchStarts')
+    expect(el().querySelector('.att-hint')).toBeNull() // the hint is in the help pop-up, so both cards are one height
   })
 
   it('shows the tick, the marked pill and no hint once attendance is marked', () => {

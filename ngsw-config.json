@@ -20,6 +20,8 @@
     "!/mentorship/**",
     "!/Casestudy-tool",
     "!/Casestudy-tool/**",
+    "!/mligot",
+    "!/mligot/**",
     "!/rts",
     "!/rts/**"
   ],
