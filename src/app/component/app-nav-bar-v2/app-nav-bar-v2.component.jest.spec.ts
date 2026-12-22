@@ -16,7 +16,6 @@ jest.mock('@sunbird-cb/design-system', () => ({ ThemeService: class ThemeService
 
 describe('AppNavBarV2Component (No TestBed)', () => {
   let component: AppNavBarV2Component
-  let mockDomSanitizer: any
   let mockConfigSvc: any
   let mockTourService: any
   let mockRouter: any
@@ -36,7 +35,6 @@ describe('AppNavBarV2Component (No TestBed)', () => {
 
   // input() and output() need an injection context, so construct through TestBed
   const createComponent = () => TestBed.runInInjectionContext(() => new AppNavBarV2Component(
-    mockDomSanitizer,
     mockConfigSvc,
     mockTourService,
     mockRouter,
@@ -56,10 +54,6 @@ describe('AppNavBarV2Component (No TestBed)', () => {
 
   beforeEach(() => {
     routerEventsSubject = new Subject()
-
-    mockDomSanitizer = {
-      bypassSecurityTrustResourceUrl: jest.fn().mockImplementation((val: any) => val),
-    }
 
     mockConfigSvc = {
       restrictedFeatures: new Set(),
