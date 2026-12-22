@@ -25,8 +25,9 @@ export const LEARNER_LI_VALIDATE_URL = `/apis/proxies/v8${LI_VALIDATE_BODY_PATH}
  * The learner portal's Live Interaction host in pass mode (cb-ext-rts-service RTS-WebSocket-Protocol.md §1.1): before
  * every connect, validate (action JOIN) for a single-use pass, then the socket at the returned wsUrl with ?pass=. The
  * "join code" is the context as validate's path (no network call); join reads the ids back from it into the body.
- * There is no getStatus: nothing is called on load. The learner sees Join, and validate runs only on Join (not live yet:
- * back to Join with "hasn't started yet").
+ * There is no getStatus. On the session day the participant joins on load (once per context), so validate runs then and
+ * the learner lands on the live screen, "coordinator has not started" or "session is completed". On any other day
+ * nothing is called on load: the learner sees Join, and validate runs only on Join.
  */
 @Injectable()
 export class LearnerLiHost {

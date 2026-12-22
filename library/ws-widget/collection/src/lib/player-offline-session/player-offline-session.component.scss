@@ -225,6 +225,83 @@
     }
 }
 
+// Today badge: a solid Karmayogi-orange pill (design system secondary-500 #F3962F)
+// with a blinking dot and a soft pulse, like a "live" badge, so today's session stands out.
+.session-details__today {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: #f3962f;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    box-shadow: 0 0 0 0 rgba(243, 150, 47, 0.55);
+    animation: session-today-glow 2s ease-out infinite;
+}
+
+.session-details__today-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ffffff;
+    animation: session-today-blink 1s ease-in-out infinite;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: #ffffff;
+        animation: session-today-pulse 1.6s ease-out infinite;
+    }
+}
+
+@keyframes session-today-blink {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.25;
+    }
+}
+
+@keyframes session-today-pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    to {
+        transform: scale(2.4);
+        opacity: 0;
+    }
+}
+
+@keyframes session-today-glow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(243, 150, 47, 0.55);
+    }
+    70%,
+    100% {
+        box-shadow: 0 0 0 6px rgba(243, 150, 47, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .session-details__today,
+    .session-details__today-dot,
+    .session-details__today-dot::after {
+        animation: none;
+    }
+}
+
 .session-details__description {
     margin: 0;
     font-size: 14px;

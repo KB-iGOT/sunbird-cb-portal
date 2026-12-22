@@ -39,6 +39,7 @@ const STAGE_LABELS: { [key: string]: string } = {
   download: 'Download',
   sessionUnavailable: 'This session isn’t available',
   file: 'File',
+  today: 'Today',
 }
 
 const EMPTY_STAGE: IOfflineSessionStage = { view: 'empty', resource: null }
