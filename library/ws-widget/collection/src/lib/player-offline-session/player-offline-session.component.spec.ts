@@ -104,6 +104,14 @@ describe('PlayerOfflineSessionComponent', () => {
       select(null)
       expect(fixture.nativeElement.querySelector('.stage__body')).toBeNull()
     })
+
+    it('shows the session details and the attendance card when the session has no resources', () => {
+      component.widgetData = { identifier: 'x', content: { identifier: 'x', name: 'Empty', sessionData: { sessionId: 'x' } } }
+      select(null)
+      expect(component.stage.view).toBe('empty')
+      expect(text('.session-details__title')).toBe('Empty')
+      expect(fixture.nativeElement.querySelector('ws-widget-attendance-card')).toBeTruthy()
+    })
   })
 
   describe('native media', () => {
@@ -363,7 +371,7 @@ describe('PlayerOfflineSessionComponent', () => {
     expect(component.stage.view).toBe('empty')
   })
 
-  it('shows the session details under the stage for every selection', () => {
+  it('shows the session details under the stage only while no resource is selected', () => {
     select(null)
     expect(text('.session-details__title')).toBe('Session 1 Training')
     expect(text('.session-details__meta')).toContain('Dec 4, 2026')
@@ -372,7 +380,22 @@ describe('PlayerOfflineSessionComponent', () => {
     expect(fixture.nativeElement.querySelector('ws-widget-attendance-card')).toBeTruthy()
 
     select(7)
+    expect(component.stage.view).not.toBe('empty')
+    expect(fixture.nativeElement.querySelector('.session-details')).toBeNull()
+    expect(fixture.nativeElement.querySelector('ws-widget-attendance-card')).toBeNull()
+
+    select(null)
     expect(fixture.nativeElement.querySelector('ws-widget-attendance-card')).toBeTruthy()
+  })
+
+  it('marks a session on today\'s server date with the Today badge, and no other day', () => {
+    select(null)
+    expect(text('.session-details__today')).toBe('Today')
+
+    component.widgetData = { identifier: 'do_session_1', content: { ...CONTENT, sessionData: { ...SESSION, startDate: '2026-12-05' } } }
+    fixture.detectChanges()
+    expect(text('.session-details__meta')).toContain('Dec 5, 2026')
+    expect(fixture.nativeElement.querySelector('.session-details__today')).toBeNull()
   })
 
   it('says "This session isn\'t available" when the route found no session', () => {

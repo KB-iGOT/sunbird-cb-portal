@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog'
 import { MultilingualTranslationsService } from '@sunbird-cb/utils-v2'
 import { autoMock } from 'src/testing/auto-mock'
+import { TranslateModule } from '@ngx-translate/core'
 
 import { AttendanceHelperComponent } from './attendance-helper.component'
 
@@ -34,5 +35,36 @@ describe('AttendanceHelperComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy()
+  })
+})
+
+describe('AttendanceHelperComponent template', () => {
+  let fixture: ComponentFixture<AttendanceHelperComponent>
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      declarations: [AttendanceHelperComponent],
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        { provide: MultilingualTranslationsService, useValue: { translateLabelWithoutspace: (label: string) => label } },
+        { provide: MatDialogRef, useValue: autoMock() },
+        { provide: MAT_DIALOG_DATA, useValue: { helperConfig: { title: 'Follow these 4 simple steps', steps: [] } } },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents()
+  }))
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(AttendanceHelperComponent)
+    fixture.detectChanges()
+  })
+
+  it('shows the mobile attendance hint under the title', () => {
+    const el = fixture.nativeElement as HTMLElement
+    expect(el.querySelector('.helper-title')!.textContent).toContain('Follow these 4 simple steps')
+    const subtitle = el.querySelector('.helper-title + .helper-subtitle')
+    expect(subtitle).toBeTruthy()
+    expect(subtitle!.textContent).toContain('attendancecard.afterBatchStarts')
+    expect(subtitle!.querySelector('mat-icon')!.textContent).toContain('smartphone')
   })
 })

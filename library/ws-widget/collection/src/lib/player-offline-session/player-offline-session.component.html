@@ -98,13 +98,16 @@
             </section>
         </ng-container>
 
-        <!-- session details: shown for every selection -->
-        <section class="session-details">
+        <!-- session details: only while no resource plays; a playing resource has the page to itself -->
+        <section *ngIf="stage.view === 'empty'" class="session-details">
             <h1 class="session-details__title">{{ sessionData?.title || content?.name }}</h1>
             <p class="session-details__meta" *ngIf="sessionData">
                 <span *ngIf="sessionData?.sessionType" class="session-details__type">{{ sessionData?.sessionType }}</span>
                 <span class="session-details__part" *ngIf="sessionData?.startDate">{{ sessionData?.startDate | date: 'MMM d, y' }}</span>
                 <span class="session-details__part" *ngIf="sessionTimeRange">{{ sessionTimeRange }}</span>
+                <span class="session-details__today" *ngIf="liDay === 'today'">
+                    <span class="session-details__today-dot" aria-hidden="true"></span>{{ label('today') }}
+                </span>
             </p>
             <p class="session-details__description" *ngIf="sessionData?.description">{{ sessionData?.description }}</p>
             <div class="session-details__attendance">
