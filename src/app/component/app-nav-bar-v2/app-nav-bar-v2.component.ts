@@ -1,7 +1,6 @@
 import { Component, computed, effect, input, OnChanges, OnDestroy, OnInit, output, signal, SimpleChanges, DestroyRef, inject } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { CommonModule } from '@angular/common'
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser'
 import { Router, NavigationEnd, NavigationStart, RouterModule } from '@angular/router'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { MatToolbarModule } from '@angular/material/toolbar'
@@ -128,9 +127,9 @@ export class AppNavBarV2Component implements OnInit, OnChanges, OnDestroy {
   };
 
   btnAppsConfig!: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig>
-  appIcon: SafeUrl | null = null;
-  appIconSecondary: SafeUrl | null = null;
-  appBottomIcon?: SafeUrl
+  appIcon: string | null = null;
+  appIconSecondary: string | null = null;
+  appBottomIcon?: string
   primaryNavbarBackground: Partial<NsPage.INavBackground> | null = null;
   primaryNavbarConfig: NsInstanceConfig.IPrimaryNavbarConfig | null = null;
   filteredPrimaryNavbarConfig: NsInstanceConfig.IPrimaryNavbarConfig | null = null;
@@ -149,7 +148,6 @@ export class AppNavBarV2Component implements OnInit, OnChanges, OnDestroy {
   private myNotificationsSubscription?: Subscription
 
   constructor(
-    private domSanitizer: DomSanitizer,
     private configSvc: ConfigurationsService,
     private tourService: CustomTourService,
     private router: Router,
@@ -274,19 +272,13 @@ export class AppNavBarV2Component implements OnInit, OnChanges, OnDestroy {
     }
 
     if (this.configSvc.instanceConfig) {
-      this.appIcon = this.domSanitizer.bypassSecurityTrustResourceUrl(
-        this.domainConfSvc.getDomainAppLogo()
-      )
+      this.appIcon = this.domainConfSvc.getDomainAppLogo()
       this.redirectPath = this.domainConfSvc.getDomainRedirectPath()
 
-      this.appIconSecondary = this.domSanitizer.bypassSecurityTrustResourceUrl(
-        this.configSvc.instanceConfig.logos.appSecondary,
-      )
+      this.appIconSecondary = this.configSvc.instanceConfig.logos.appSecondary
 
       if (this.configSvc.instanceConfig.logos.appBottomNav) {
-        this.appBottomIcon = this.domSanitizer.bypassSecurityTrustResourceUrl(
-          this.configSvc.instanceConfig.logos.appBottomNav,
-        )
+        this.appBottomIcon = this.configSvc.instanceConfig.logos.appBottomNav
       }
       this.primaryNavbarBackground = this.configSvc.primaryNavBar
       this.pageNavbar = this.configSvc.pageNavBar
