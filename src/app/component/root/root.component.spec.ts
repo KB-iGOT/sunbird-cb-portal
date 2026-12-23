@@ -205,7 +205,10 @@ describe('RootComponent', () => {
       leftNavBarConfig: { next: jest.fn() },
     }
     mockRestrictionSvc = { isNotMyUser: false }
-    mockDomainConfSvc = { isConfigEnabled: jest.fn().mockReturnValue(true) }
+    mockDomainConfSvc = {
+      isConfigEnabled: jest.fn().mockReturnValue(true),
+      getDomainRedirectPath: jest.fn().mockReturnValue('/page/home'),
+    }
     mockLibNotificationsService = { updateUnreadCount: jest.fn() }
     mockHomePageSvc = {
       walletBalanceUpdated,
@@ -237,6 +240,30 @@ describe('RootComponent', () => {
     it('should use leftNavBar from instance config', () => {
       expect(component.openStatusUserSelection()).toBe(true)
       expect(mockCommonDataSvc.leftNavBarConfig.next).toHaveBeenCalledWith(component.menuBarDetails)
+    })
+
+    it.each(['/page/custom-home/iiidem', '/page/home'])('should point only the Home links of the left nav to %s', home => {
+      mockDomainConfSvc.getDomainRedirectPath.mockReturnValue(home)
+      mockConfigSvc.instanceConfig = {
+        leftNavBar: {
+          navUrl: '/page/home',
+          navSections: [{ items: [{ navUrl: '/page/home' }, { navUrl: '/app/seeAll' }, {}] }, {}],
+        },
+      }
+      component = createComponent()
+      expect(component.menuBarDetails.navUrl).toBe(home)
+      expect(component.menuBarDetails.navSections[0].items.map((item: any) => item.navUrl))
+        .toEqual([home, '/app/seeAll', undefined])
+    })
+
+    it.each([null, undefined, ''])('should keep the Home links on /page/home when the domain home is %p', home => {
+      mockDomainConfSvc.getDomainRedirectPath.mockReturnValue(home)
+      mockConfigSvc.instanceConfig = {
+        leftNavBar: { navUrl: '/page/home', navSections: [{ items: [{ navUrl: '/page/home' }] }] },
+      }
+      component = createComponent()
+      expect(component.menuBarDetails.navUrl).toBe('/page/home')
+      expect(component.menuBarDetails.navSections[0].items[0].navUrl).toBe('/page/home')
     })
 
     it('should load left nav config over http when instance config is missing', () => {

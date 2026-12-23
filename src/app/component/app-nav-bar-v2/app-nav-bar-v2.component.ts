@@ -521,7 +521,10 @@ export class AppNavBarV2Component implements OnInit, OnChanges, OnDestroy {
 
   setActiveRouteFromUrl(url: string) {
     let activeRoute = ''
-    if (url.includes('/page/home')) {
+    const domainHome = this.domainConfSvc.getDomainRedirectPath()
+    // an empty path would match every url, so only a non-empty one counts as the domain home
+    const isDomainHome = typeof domainHome === 'string' && domainHome.length > 0 && url.includes(domainHome)
+    if (url.includes('/page/home') || isDomainHome) {
       activeRoute = 'home'
     } else if (url.includes('/app/explore') || url.includes('/page/explore')
       || url.includes('tab=explore-content')) {
