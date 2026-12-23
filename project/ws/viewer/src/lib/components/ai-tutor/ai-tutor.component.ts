@@ -135,6 +135,17 @@ export class AiTutorComponent implements OnInit, AfterViewInit, AfterViewChecked
     return aiTutorUrl.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '')
   }
 
+  /**
+   * Origin of the portal the links should open in: https:// + environment.sitePath (a bare host such as
+   * "portal.experience.igotkarmayogi.gov.in"; any scheme or trailing slash is dropped). When sitePath is not
+   * set, this portal's own origin.
+   */
+  get portalHost(): string {
+    const sitePath = environment && environment.sitePath
+    const host = typeof sitePath === 'string' ? sitePath.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '') : ''
+    return host ? `https://${host}` : window.location.origin
+  }
+
   ngOnInit() {
     this.isMobile = this.utilitySvc.isMobile
     const aiTutorHost = this.getAiTutorHost()
@@ -663,8 +674,8 @@ export class AiTutorComponent implements OnInit, AfterViewInit, AfterViewChecked
         query: this.aiTutorResult.query,
         query_id: this.aiTutorResult.query_id,
         feedback: '',
-        resourceLink: item.MimeType === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/viewer/pdf/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true&pn=${pageNumber}` :
-          (startTime <= 0 && endTime <= 0) ? `https://portal.igotkarmayogi.gov.in/viewer/video/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true` : `https://portal.igotkarmayogi.gov.in/viewer/video/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true&st=${startTime}&et=${endTime}`
+        resourceLink: item.MimeType === 'application/pdf' ? `${this.portalHost}/viewer/pdf/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true&pn=${pageNumber}` :
+          (startTime <= 0 && endTime <= 0) ? `${this.portalHost}/viewer/video/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true` : `${this.portalHost}/viewer/video/${item.Identifier}?${queryString}&from=globalSearch&playerPreview=true&st=${startTime}&et=${endTime}`
       }
 
       // arr.push(resultObj)
@@ -740,8 +751,8 @@ export class AiTutorComponent implements OnInit, AfterViewInit, AfterViewChecked
     selBox.style.left = '0'
     selBox.style.top = '0'
     selBox.style.opacity = '0'
-    selBox.value = item.mimeType === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/viewer/pdf/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true&pn=${item?.pageNumber}` :
-      (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `https://portal.igotkarmayogi.gov.in/viewer/video/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true` : `https://portal.igotkarmayogi.gov.in/viewer/video/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
+    selBox.value = item.mimeType === 'application/pdf' ? `${this.portalHost}/viewer/pdf/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true&pn=${item?.pageNumber}` :
+      (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `${this.portalHost}/viewer/video/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true` : `${this.portalHost}/viewer/video/${item.identifier}?${queryString}&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
     document.body.appendChild(selBox)
     selBox.focus()
     selBox.select()
@@ -770,7 +781,7 @@ export class AiTutorComponent implements OnInit, AfterViewInit, AfterViewChecked
       to: 'Telemetry',
     }
     this.eventSvc.dispatchChatbotEvent<WsEvents.IWsEventTelemetryInteract>(event)
-    let path = `https://portal.igotkarmayogi.gov.in/app/toc/${chat?.identifier}/overview`
+    let path = `${this.portalHost}/app/toc/${chat?.identifier}/overview`
     window.open(path, '_blank')
   }
 

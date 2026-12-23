@@ -118,6 +118,17 @@ export class SupportAIComponent implements OnInit, OnChanges, AfterViewInit, Aft
     private supportAiService: SupportAiService,
     private router: Router) { }
 
+  /**
+   * Origin of the portal the links should open in: https:// + environment.sitePath (a bare host such as
+   * "portal.experience.igotkarmayogi.gov.in"; any scheme or trailing slash is dropped). When sitePath is not
+   * set, this portal's own origin.
+   */
+  get portalHost(): string {
+    const sitePath = environment && environment.sitePath
+    const host = typeof sitePath === 'string' ? sitePath.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '') : ''
+    return host ? `https://${host}` : window.location.origin
+  }
+
   ngOnInit() {
     this.router.events.subscribe((event: any) => {
       if (event instanceof NavigationEnd) {
@@ -981,7 +992,7 @@ export class SupportAIComponent implements OnInit, OnChanges, AfterViewInit, Aft
     selBox.style.left = '0'
     selBox.style.top = '0'
     selBox.style.opacity = '0'
-    selBox.value = item.mimeType === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` : `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
+    selBox.value = item.mimeType === 'application/pdf' ? `${this.portalHost}/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` : `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
     document.body.appendChild(selBox)
     selBox.focus()
     selBox.select()
@@ -995,7 +1006,7 @@ export class SupportAIComponent implements OnInit, OnChanges, AfterViewInit, Aft
   }
 
   redirectToResource(item: any) {
-    let path = (item.mimeType) === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` : `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
+    let path = (item.mimeType) === 'application/pdf' ? `${this.portalHost}/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` : `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
     window.open(path, '_blank')
   }
 
@@ -1015,7 +1026,7 @@ export class SupportAIComponent implements OnInit, OnChanges, AfterViewInit, Aft
       to: 'Telemetry',
     }
     this.eventSvc.dispatchChatbotEvent<WsEvents.IWsEventTelemetryInteract>(event)
-    let path = `https://portal.igotkarmayogi.gov.in/app/toc/${chat?.identifier}/overview`
+    let path = `${this.portalHost}/app/toc/${chat?.identifier}/overview`
     window.open(path, '_blank')
   }
 
