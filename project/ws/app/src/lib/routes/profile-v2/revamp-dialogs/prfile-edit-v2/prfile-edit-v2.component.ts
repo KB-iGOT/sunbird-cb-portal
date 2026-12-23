@@ -84,6 +84,8 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
   civilServiceId = ''
   civilServiceStateId = ''
   cadreId = ''
+  private savedCadreName = ''
+  private savedCadreBatch: any = ''
   noCadreDetails = true
   civilServiceData: any
   civilServiceTypes: any[] = []
@@ -755,6 +757,8 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     this.cadreId = _.get(this.profileDetails, 'cadreId', '')
     this.cadreControllingAuthority = _.get(this.profileDetails, 'cadreControllingAuthorityName', '')
     this.isCadreStatus = _.get(this.profileDetails, 'isCadre', false)
+    this.savedCadreName = _.get(this.profileDetails, 'cadreName', '')
+    this.savedCadreBatch = _.get(this.profileDetails, 'cadreBatch', '')
 
     // required/disabled per field come from the edit object
     // (profileEditConfigs.otherDetailsEdit.fields)
@@ -859,21 +863,13 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
   }
 
   get showCadreDetails(): boolean {
-    const servicesList = [
-      'Indian Administrative Service (IAS)',
-      'Indian Police Service (IPS)',
-      'Indian Forest Service (IFoS)',
-      'Bihar Secretariat Service (BSS)',
-      'Bihar Secretariat Stenographer Service (BSSS)',
-      'Bihar Administrative Service (BAS)',
-    ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
     const isCadreControl = this.profileForm.get('isCadre')
     if (typeOfCivilServiceControl && typeOfCivilServiceControl.value &&
       serviceNameControl && serviceNameControl.value &&
       isCadreControl && isCadreControl.value &&
-      servicesList.includes(serviceNameControl.value)) {
+      this.cadreList.length > 0) {
       return true
     }
     const cadreNameControl = this.profileForm.get('cadreName')
@@ -884,14 +880,6 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
   }
 
   get showBatchDetails(): boolean {
-    const servicesList = [
-      'Indian Administrative Service (IAS)',
-      'Indian Police Service (IPS)',
-      'Indian Forest Service (IFoS)',
-      'Bihar Secretariat Service (BSS)',
-      'Bihar Secretariat Stenographer Service (BSSS)',
-      'Bihar Administrative Service (BAS)',
-    ]
     const serviceNameControl = this.profileForm.get('civilServiceName')
     const typeOfCivilServiceControl = this.profileForm.get('civilServiceType')
     const isCadreControl = this.profileForm.get('isCadre')
@@ -900,12 +888,8 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
       typeOfCivilServiceControl && typeOfCivilServiceControl.value &&
       serviceNameControl && serviceNameControl.value &&
       isCadreControl && isCadreControl.value && (
-        (
-          servicesList.includes(serviceNameControl.value) &&
-          cadreNameControl && cadreNameControl.value
-        ) || (
-          !servicesList.includes(serviceNameControl.value)
-        )
+        (this.cadreList.length > 0 && cadreNameControl && cadreNameControl.value) ||
+        this.cadreList.length === 0
       )
     ) {
       return true
@@ -1232,9 +1216,20 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     this.selectedServiceName = event
     if (this.serviceListData) {
       this.selectedService = this.serviceListData.find((service: any) => service.name === this.selectedServiceName)
-      this.civilServiceName = this.selectedService.name
-      this.civilServiceId = this.selectedService.id
-      this.cadreList = _.get(this.selectedService, 'cadreList', []).map((cadre: any) => cadre.name)
+      if (!this.selectedService && !isReset && this.civilServiceId) {
+        this.selectedService = this.serviceListData.find((service: any) => service.id === this.civilServiceId)
+        if (this.selectedService) {
+          const serviceControl = this.profileForm.get('civilServiceName')
+          if (serviceControl) {
+            setTimeout(() => serviceControl.setValue(this.selectedService.name, { emitEvent: false }), 0)
+          }
+        }
+      }
+      if (this.selectedService) {
+        this.civilServiceName = this.selectedService.name
+        this.civilServiceId = this.selectedService.id
+        this.cadreList = _.get(this.selectedService, 'cadreList', []).map((cadre: any) => cadre.name)
+      }
     }
     if (this.selectedService && this.selectedService.cadreControllingAuthority) {
       this.cadreControllingAuthority = this.selectedService.cadreControllingAuthority
@@ -1246,9 +1241,9 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     // sending [], and the old truthiness check dropped them into the else branch,
     // leaving the Batch dropdown rendered but with no options to select.
     const selectedCadreList = _.get(this.selectedService, 'cadreList', [])
+    const effectiveBatch = !isReset && (batchControl && batchControl.value || this.savedCadreBatch)
     if (this.selectedService &&
-      (selectedCadreList.length === 0 ||
-        !isReset && batchControl && batchControl.value)
+      (selectedCadreList.length === 0 || effectiveBatch)
     ) {
       this.showBatchForNoCadre = true
       const batchRange = this.resolveBatchRange()
@@ -1264,8 +1259,15 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
     if (!isReset && cadreControl && batchControl) {
       cadreControl.updateValueAndValidity()
       batchControl.updateValueAndValidity()
-      if (cadreControl.value) {
-        this.onCadreSelect(cadreControl.value, false)
+
+      const cadreToRestore = cadreControl.value || this.savedCadreName
+      if (cadreToRestore) {
+        this.onCadreSelect(cadreToRestore, false)
+        setTimeout(() => cadreControl.setValue(cadreToRestore, { emitEvent: false }), 0)
+      }
+
+      if (!batchControl.value && this.savedCadreBatch) {
+        setTimeout(() => batchControl.setValue(this.savedCadreBatch, { emitEvent: false }), 0)
       }
     }
   }

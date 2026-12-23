@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { DomainConfService } from '@sunbird-cb/utils-v2'
 import { Subject } from 'rxjs'
 
-import { ExtCourseViewComponent, canBeFramed, toIframeUrl } from './ext-course-view.component'
+import { ExtCourseViewComponent, toIframeUrl } from './ext-course-view.component'
 
 jest.mock('@angular/core', () => ({
   ...jest.requireActual('@angular/core'),
@@ -29,10 +29,13 @@ describe('ExtCourseViewComponent', () => {
   let routeData$: Subject<any>
   let destroyCallbacks: any[]
   let queryParams: { [key: string]: any }
+  let openSpy: jest.SpyInstance
   const mockInject: any = inject
 
   beforeEach(() => {
     jest.clearAllMocks()
+    // jsdom does not implement window.open; every launch url is now opened in a new tab.
+    openSpy = jest.spyOn(window, 'open').mockReturnValue(null)
     routeData$ = new Subject<any>()
     destroyCallbacks = []
     queryParams = { id: 'do_123' }
@@ -81,11 +84,17 @@ describe('ExtCourseViewComponent', () => {
     component = new ExtCourseViewComponent()
   })
 
+  afterEach(() => {
+    openSpy.mockRestore()
+  })
+
   it('should create with default values', () => {
     expect(component).toBeTruthy()
     expect(component.ltiLaunchUrl).toBe('')
     expect(component.appIcon).toBe('')
     expect(component.previewUrl).toBe('')
+    expect(component.openInNewTab).toBe(false)
+    expect(component.popupBlocked).toBe(false)
   })
 
   it('should set the app icon from the domain config service', () => {
@@ -168,17 +177,14 @@ describe('ExtCourseViewComponent', () => {
     expect(toIframeUrl(123)).toBe('')
   })
 
-  describe('non-frameable launch urls', () => {
-    const courseraUrl = 'https://www.coursera.org/api/rest/v1/tool-lti/login?iss=x&lti_message_hint=%7B%22a%22:1%7D'
-    let openSpy: jest.SpyInstance
+  describe('opening the launch url in a new tab', () => {
+    const launchUrl = 'https://lti.example.com/launch?iss=x&lti_message_hint=%7B%22a%22:1%7D'
 
     beforeEach(() => {
       jest.useFakeTimers()
-      openSpy = jest.spyOn(window, 'open')
     })
 
     afterEach(() => {
-      openSpy.mockRestore()
       jest.useRealTimers()
     })
 
@@ -186,11 +192,11 @@ describe('ExtCourseViewComponent', () => {
       const tab: any = { opener: window }
       openSpy.mockReturnValue(tab)
       component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: courseraUrl } } })
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
 
       expect(component.openInNewTab).toBe(true)
       expect(component.popupBlocked).toBe(false)
-      expect(openSpy).toHaveBeenCalledWith(courseraUrl, '_blank')
+      expect(openSpy).toHaveBeenCalledWith(launchUrl, '_blank')
       expect(tab.opener).toBeNull()
 
       expect(mockLocation.back).not.toHaveBeenCalled()
@@ -203,7 +209,7 @@ describe('ExtCourseViewComponent', () => {
       mockRouter.navigated = false
       openSpy.mockReturnValue({ opener: window })
       component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: courseraUrl } } })
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
       jest.runAllTimers()
 
       expect(mockLocation.back).not.toHaveBeenCalled()
@@ -215,7 +221,7 @@ describe('ExtCourseViewComponent', () => {
       queryParams = {}
       openSpy.mockReturnValue({ opener: window })
       component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: courseraUrl } } })
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
       jest.runAllTimers()
 
       expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true })
@@ -224,7 +230,7 @@ describe('ExtCourseViewComponent', () => {
     it('should stay on the page and show the button when the popup is blocked', () => {
       openSpy.mockReturnValue(null)
       component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: courseraUrl } } })
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
       jest.runAllTimers()
 
       expect(component.popupBlocked).toBe(true)
@@ -238,30 +244,41 @@ describe('ExtCourseViewComponent', () => {
       expect(openSpy).toHaveBeenCalledTimes(2)
       expect(mockLocation.back).toHaveBeenCalled()
     })
+
+    it('should open any provider url in a new tab, including a normalised redirectUrl', () => {
+      openSpy.mockReturnValue({ opener: window })
+      component.ngOnInit()
+      routeData$.next({ pageData: { result: { redirectUrl: 'http://igot.myhbp.org/x.html' } } })
+
+      expect(component.openInNewTab).toBe(true)
+      expect(openSpy).toHaveBeenCalledWith('https://igot.myhbp.org/x.html', '_blank')
+    })
+
+    it('should reset popupBlocked when new route data arrives', () => {
+      component.ngOnInit()
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
+      expect(component.popupBlocked).toBe(true)
+
+      openSpy.mockReturnValue({ opener: window })
+      routeData$.next({ pageData: { result: { ltiLaunchUrl: 'https://other.example.com/launch' } } })
+      expect(component.popupBlocked).toBe(false)
+      expect(openSpy).toHaveBeenLastCalledWith('https://other.example.com/launch', '_blank')
+    })
   })
 
-  it('should keep frameable urls in the iframe', () => {
+  it('should not open a new tab when the resolved data has no launch url', () => {
     component.ngOnInit()
-    routeData$.next({ pageData: { result: { ltiLaunchUrl: 'https://lti.example.com/launch' } } })
-    expect(component.openInNewTab).toBe(false)
-
     routeData$.next({ pageData: null })
     expect(component.openInNewTab).toBe(false)
+
+    routeData$.next({ pageData: { result: { redirectUrl: 'javascript:alert(1)' } } })
+    expect(component.openInNewTab).toBe(false)
+    expect(openSpy).not.toHaveBeenCalled()
   })
 
   it('should not open a tab when there is no launch url', () => {
-    const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
     component.openCourse()
     expect(openSpy).not.toHaveBeenCalled()
-    openSpy.mockRestore()
-  })
-
-  it('should detect hosts that block framing, including subdomains', () => {
-    expect(canBeFramed('https://www.coursera.org/learn/x')).toBe(false)
-    expect(canBeFramed('https://coursera.org/x')).toBe(false)
-    expect(canBeFramed('https://notcoursera.org/x')).toBe(true)
-    expect(canBeFramed('https://igot.myhbp.org/x.html')).toBe(true)
-    expect(canBeFramed('not a url')).toBe(true)
   })
 
   it('should stop listening to route data once destroyed', () => {

@@ -71,7 +71,9 @@ export class CommonDataService {
 
   // url: the url the navigation ended on (NavigationEnd.urlAfterRedirects); falls back to router.url
   private isWelcomeRoute(url?: string): boolean {
-    const path = ((url || (this.router && this.router.url)) || '').split(/[?#]/)[0].replace(/\/+$/, '')
+    let path = ((url || (this.router && this.router.url)) || '').split(/[?#]/)[0]
+    // strip trailing slashes without a backtracking-prone regex
+    while (path.endsWith('/')) { path = path.slice(0, -1) }
     return path === '/public/welcome'
   }
 

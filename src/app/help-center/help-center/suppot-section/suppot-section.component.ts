@@ -83,6 +83,7 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
   ngOnInit() {
     // Load Zoho form HTML
     this.http.get(this.zohoUrl, { responseType: 'text' }).subscribe(res => {
+      // NOSONAR: first-party static asset (/assets/...), not user input; needs inline form markup
       this.zohoHtml = this.sanitizer.bypassSecurityTrustHtml(res)
     })
 

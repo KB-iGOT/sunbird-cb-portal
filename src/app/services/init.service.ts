@@ -233,7 +233,10 @@ export class InitService {
     const href = window.location.href
     // /public/welcome is the authenticated Parichay onboarding callback (it already uses the
     // session environment and profile reads below), so it must load the logged-in form config.
-    const isAuthenticatedWelcome = window.location.pathname.replace(/\/+$/, '') === '/public/welcome'
+    let welcomePath = window.location.pathname
+    // strip trailing slashes without a backtracking-prone regex
+    while (welcomePath.endsWith('/')) { welcomePath = welcomePath.slice(0, -1) }
+    const isAuthenticatedWelcome = welcomePath === '/public/welcome'
     const isPublicPreviewOrCreator = (href.includes('/public/') && !isAuthenticatedWelcome)
       || href.includes('&preview=true')
       || href.includes('editMode=true')
