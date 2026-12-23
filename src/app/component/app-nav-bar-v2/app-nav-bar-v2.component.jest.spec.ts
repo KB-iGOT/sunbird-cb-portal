@@ -361,6 +361,23 @@ describe('AppNavBarV2Component (No TestBed)', () => {
     })
   })
 
+  describe('setActiveRouteFromUrl', () => {
+    it.each([null, undefined, ''])('should not mark Home active elsewhere when the domain home is %p', home => {
+      mockDomainConfSvc.getDomainRedirectPath.mockReturnValue(home)
+      component.setActiveRouteFromUrl('/app/explore')
+      expect(component.activeRoute()).toBe('explore')
+      component.setActiveRouteFromUrl('/page/home')
+      expect(component.activeRoute()).toBe('home')
+    })
+
+    it.each(['/page/home', '/page/custom-home/iiidem'])('should mark Home active on the domain home %s', home => {
+      mockDomainConfSvc.getDomainRedirectPath.mockReturnValue(home)
+      component.activeRoute.set('search')
+      component.setActiveRouteFromUrl(home)
+      expect(component.activeRoute()).toBe('home')
+    })
+  })
+
   describe('openExploreMenu', () => {
     it('should set activeRoute and navigate to explore', () => {
       component.openExploreMenu()

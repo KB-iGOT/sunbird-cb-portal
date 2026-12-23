@@ -182,6 +182,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     if (this.configSvc.instanceConfig && this.configSvc.instanceConfig.leftNavBar) {
       this.menuBarDetails = this.configSvc.instanceConfig.leftNavBar || undefined
       if (this.menuBarDetails) {
+        this.setHomeNavUrl()
         this.openStatusUserSelection.set(this.menuBarDetails.defaultOpen)
         this.setNavOpenStatus()
         this.setAchivements()
@@ -194,6 +195,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
       this.getLeftNavBarConfiguration().subscribe((sectionData: any) => {
         this.menuBarDetails = sectionData?.data || undefined
         if (this.menuBarDetails) {
+          this.setHomeNavUrl()
           this.setNavOpenStatus()
           this.setAchivements()
           this.setOtherPortals()
@@ -842,6 +844,19 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     }
     coinsItem.value = `${walletBalance || 0} Karma Coins`
     this.sendDetailsChangedEvent(this.achievementsSection)
+  }
+
+  // The sidebar highlights an item only when its navUrl is the current url, so its Home links
+  // must carry the home page of the current domain
+  private setHomeNavUrl() {
+    const domainHome = this.domainConfSvc.getDomainRedirectPath()
+    // without a usable domain home the links keep /page/home
+    if (!this.menuBarDetails || typeof domainHome !== 'string' || !domainHome) {
+      return
+    }
+    const items = (this.menuBarDetails.navSections || []).flatMap((section: any) => section?.items || [])
+    const homeLinks = [this.menuBarDetails, ...items].filter((item: any) => item?.navUrl === '/page/home')
+    homeLinks.forEach((item: any) => item.navUrl = domainHome)
   }
 
   sendDetailsChangedEvent(newAchievements: any) {
