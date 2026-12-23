@@ -115,7 +115,7 @@
       <div class="profile-editor-description">
         {{'NetworkV2Profile.pdTooltipMsg' | translate}}
       </div>
-      <div class="flex flex-col profile-control" *ngIf="editConfig?.group?.editable !== false">
+      <div class="flex flex-col profile-control" *ngIf="!isHiddenByConfig('group.editable')">
         <div class="lable required">{{'NetworkV2Profile.group' | translate}}</div>
         <mat-form-field appearance="outline" class="full-width">
           <mat-select formControlName="group" placeholder="{{'NetworkV2Profile.chooseAGroup' | translate}}">
@@ -125,7 +125,7 @@
         </mat-form-field>
       </div>
 
-      <div class="flex flex-col profile-control" *ngIf="editConfig?.designation?.editable !== false">
+      <div class="flex flex-col profile-control" *ngIf="!isHiddenByConfig('designation.editable')">
         <div class="lable required">{{'NetworkV2Profile.designation' | translate}}</div>
         <mat-form-field appearance="outline" class="full-width">
           <mat-select formControlName="designation" placeholder="{{'NetworkV2Profile.chooseADesignation' | translate}}"

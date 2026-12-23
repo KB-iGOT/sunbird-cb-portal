@@ -1,5 +1,5 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core'
-import { FormBuilder, FormGroup, Validators } from '@angular/forms'
+import { FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms'
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog'
 import * as _ from 'lodash'
 import { HttpErrorResponse } from '@angular/common/http'
@@ -481,11 +481,29 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
   //#endregion (end of profile image)
   //#endregion (profile)
 
+  // true when the edit object (editConfig) sets the value at `configPath` to
+  // false, e.g. isHiddenByConfig('group.editable'). Templates use the same
+  // check in *ngIf, so a field's visibility and its validation stay in step.
+  isHiddenByConfig(configPath: string): boolean {
+    return _.get(this.editConfig, configPath) === false
+  }
+
+  // builds a form control definition ([state, validators]) for a field the edit
+  // object can hide. When hidden (see isHiddenByConfig) the control is disabled
+  // and gets no validators, so it neither blocks the form's validity nor reaches
+  // form.value; otherwise the given validators apply.
+  buildConfigurableControl(configPath: string, value: any, validators: ValidatorFn[] = []): any[] {
+    const hidden = this.isHiddenByConfig(configPath)
+    return [{ value, disabled: hidden }, hidden ? [] : validators]
+  }
+
   //#region (primary details)
   private createPrimaryDetailsForm(): void {
     this.profileForm = this.fb.group({
-      group: [_.get(this.profileDetails, 'group', ''), Validators.required],
-      designation: [_.get(this.profileDetails, 'designation', ''), Validators.required],
+      group: this.buildConfigurableControl('group.editable', _.get(this.profileDetails, 'group', ''), [Validators.required]),
+      designation: this.buildConfigurableControl(
+        'designation.editable', _.get(this.profileDetails, 'designation', ''), [Validators.required]
+      ),
       searchDesignation: [''],
     })
     this.checkCurrentDesignationPresent()
@@ -1700,19 +1718,22 @@ export class PrfileEditV2Component implements OnInit, OnDestroy {
   }
 
   get enableEditBtn(): boolean {
-    const groupControl = this.profileForm.get('group')
-    const designationControl = this.profileForm.get('designation')
-
-    // Check if both controls exist and form is valid
-    if (!groupControl || !designationControl || !this.profileForm.valid) {
+    if (!this.profileForm || !this.profileForm.valid) {
       return false
     }
 
-    // Enable button if both group and designation have values (on load or after changes)
-    const hasGroupValue = groupControl.value && groupControl.value.trim() !== ''
-    const hasDesignationValue = designationControl.value && designationControl.value.trim() !== ''
+    // only the fields shown in the dialog must have a value; hidden ones
+    // (editConfig.<key>.editable === false) are skipped
+    const visibleFields = ['group', 'designation'].filter(key => !this.isHiddenByConfig(`${key}.editable`))
+    if (!visibleFields.length) {
+      return false
+    }
 
-    return hasGroupValue && hasDesignationValue
+    return visibleFields.every(key => {
+      const control = this.profileForm.get(key)
+      const value = control ? control.value : ''
+      return !!(value && String(value).trim() !== '')
+    })
   }
 
   handleTranslateTo(menuName: string): string {
