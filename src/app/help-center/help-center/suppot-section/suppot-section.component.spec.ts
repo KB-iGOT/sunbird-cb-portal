@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ConfigurationsService } from '@sunbird-cb/utils-v2'
-import { ZohoFormService } from '../../../header/header/zoho-form.service'
+import { ZohoLearnerFormService } from './zoho-learner-form.service'
 import { autoMock } from 'src/testing/auto-mock'
 
 import { SuppotSectionComponent } from './suppot-section.component'
@@ -24,7 +24,7 @@ describe('SuppotSectionComponent', () => {
     TestBed.configureTestingModule({
       declarations: [SuppotSectionComponent],
       providers: [
-        { provide: ZohoFormService, useValue: autoMock() },
+        { provide: ZohoLearnerFormService, useValue: autoMock() },
         { provide: HttpClient, useValue: autoMock() },
         { provide: MatDialog, useValue: autoMock() },
         { provide: MatSnackBar, useValue: autoMock() },
