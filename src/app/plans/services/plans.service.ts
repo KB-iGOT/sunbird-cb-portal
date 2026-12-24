@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
-import { Observable, of } from 'rxjs'
+import { Observable, forkJoin, of } from 'rxjs'
 import { catchError, map } from 'rxjs/operators'
 // import { ConfigurationsService } from '@sunbird-cb/utils-v2'
 
 const API_END_POINTS = {
   READ_PLAN: (id: string) => `/apis/proxies/v8/cbplan/v4/read/${id}`,
   SERVICE_HISTORY: (userId: string) => `/apis/proxies/v8/user/profile/v1/extended/serviceHistory/${userId}`,
+  EXT_CONTENT_READ: (id: string) => `/apis/proxies/v8/cios/v1/content/read/${id}`,
 }
 
 export interface IServiceHistoryEntry {
@@ -108,6 +109,34 @@ export class PlansService {
     return this.http.get(API_END_POINTS.SERVICE_HISTORY(userId)).pipe(
       map((res: any) => res?.result?.response?.serviceHistory ?? []),
       catchError(() => of([])),
+    )
+  }
+
+  /**
+   * Metadata for external (marketplace, `ext_`) content, read the way the marketplace TOC
+   * reads it — cios/v1/content/read with our own `ext_` id. The content dictionary does not
+   * hold these, and its content/v2/read fallback cannot serve them.
+   *
+   * Returns `ext_` id -> content; ids that fail to load are left out, as the dictionary does.
+   */
+  readExternalContents(ids: string[]): Observable<Record<string, any>> {
+    if (!ids.length) {
+      return of({})
+    }
+    return forkJoin(ids.map(id => this.http.get(API_END_POINTS.EXT_CONTENT_READ(id)).pipe(
+      map((res: any) => res?.content ?? res?.result?.content ?? null),
+      catchError(() => of(null)),
+    ))).pipe(
+      map(contents => {
+        const resolved: Record<string, any> = {}
+        contents.forEach((content, index) => {
+          if (content) {
+            // cios content is keyed by `contentId`; cards and the plan key it by `identifier`.
+            resolved[ids[index]] = { ...content, identifier: ids[index] }
+          }
+        })
+        return resolved
+      }),
     )
   }
 

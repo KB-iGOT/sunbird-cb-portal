@@ -339,11 +339,21 @@ export class PlanDetailComponent implements OnInit {
           // consumption is symlinked to its build output and resolves `rxjs` from its OWN
           // node_modules, so its Observable<T> is a structurally different type from the
           // portal's. Inference across the two fails to compile under the spec tsconfig.
+          //
+          // External (`ext_`) content is not in the dictionary, and its content/v2/read
+          // fallback fails for it, so those ids are read from cios the way the marketplace
+          // TOC reads them.
+          const extIds = allIds.filter(contentId => contentId.startsWith('ext_'))
+          const dictionaryIds = allIds.filter(contentId => !contentId.startsWith('ext_'))
           const contents$ =
-            this.dictionarySvc.getContents(allIds) as unknown as Observable<Record<string, any>>
+            this.dictionarySvc.getContents(dictionaryIds) as unknown as Observable<Record<string, any>>
+          const extContents$ = extIds.length
+            ? this.plansSvc.readExternalContents(extIds)
+            : of({} as Record<string, any>)
 
           return forkJoin({
             contents: contents$.pipe(catchError(() => of({} as Record<string, any>))),
+            extContents: extContents$.pipe(catchError(() => of({} as Record<string, any>))),
             enrolments: this.fetchEnrolments(allIds),
           })
         }),
@@ -351,7 +361,7 @@ export class PlanDetailComponent implements OnInit {
       )
       .subscribe(result => {
         if (result) {
-          this.applyContents(result.contents)
+          this.applyContents({ ...result.contents, ...result.extContents })
           this.enrolments.set(result.enrolments)
         }
         this.loading.set(false)
@@ -464,7 +474,14 @@ export class PlanDetailComponent implements OnInit {
       // else under `metadata`, but CardCourseV2Component reads `isCA` off the TOP level
       // (unlike `isApar`, which it looks for in both places) — so the chip needs the stamp
       // here, while the rail's "CA Courses" count reads the metadata copy above.
-      return isCa ? { ...card, isCA: true } as CardViewModel : card
+      const withCa = isCa ? { ...card, isCA: true } as CardViewModel : card
+      // External (marketplace) content: CardCourseV2Component opens `app/toc/ext/<contentId>`
+      // (read via cios/v1/content/read) only when the card carries a top-level `externalId`,
+      // as cios search results do. Dictionary metadata does not, so without this an `ext_`
+      // course fell through to the regular TOC and its content/v2/read call.
+      return id.startsWith('ext_')
+        ? { ...withCa, externalId: content.externalId || id, contentId: id } as CardViewModel
+        : withCa
     }
 
     this.courses.set(
