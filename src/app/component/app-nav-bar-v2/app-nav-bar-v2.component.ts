@@ -61,6 +61,8 @@ export class AppNavBarV2Component implements OnInit, OnChanges, OnDestroy {
   showKarmaLeaderboard = input<boolean>(false)
   headerFooterConfigData = input<any>();
   leftNavBarOpen = input<boolean>(false);
+  // hides search and the right-hand menu, leaving the logo
+  logoOnly = input<boolean>(false);
 
   viewAchivements = output<boolean>()
   // Matches BREAKPOINT_QUERIES.TABLET in sb-uic-dynamic-sidebar and isTabView$ in root

@@ -1,4 +1,4 @@
-@if (mobileTopHeaderVisibilityStatus() &&
+@if (!logoOnly && mobileTopHeaderVisibilityStatus() &&
   (!config?.userRoles?.has('volunteer') || (independenceDayBanner?.isEnabled && isHomePage))) {
 
 <div
@@ -29,9 +29,9 @@
 }
 <div class="w-full">
   <ws-app-nav-bar-v2
-    [ngClass]="mobileTopHeaderVisibilityStatus() && (!config?.userRoles?.has('volunteer') || (independenceDayBanner?.isEnabled && isHomePage) || (isXSmall$ | async) !== true) ? 'top-nav-bar':'top-nav-bar-without-mobile-header'"
+    [ngClass]="!logoOnly && mobileTopHeaderVisibilityStatus() && (!config?.userRoles?.has('volunteer') || (independenceDayBanner?.isEnabled && isHomePage) || (isXSmall$ | async) !== true) ? 'top-nav-bar':'top-nav-bar-without-mobile-header'"
     [mode]="'top'" [headerFooterConfigData]="headerFooterConfigData"
-    [leftNavBarOpen]="leftNavBarOpen()"></ws-app-nav-bar-v2>
+    [leftNavBarOpen]="leftNavBarOpen()" [logoOnly]="logoOnly"></ws-app-nav-bar-v2>
 </div>
 <!--
   NPS rating strip, restored from the retired ws-header (header.component.html:27, which rendered
@@ -40,5 +40,5 @@
   fromHeader MUST stay true: false selects .page-nps, which grid-layout.component.scss:922 sets to
   display:none !important - the strip would mount and stay invisible.
 -->
-<ws-widget-grid-layout *ngIf="isNpsEnabled" [widgetData]="npsWidgetData" [fromHeader]="true">
+<ws-widget-grid-layout *ngIf="isNpsEnabled && !logoOnly" [widgetData]="npsWidgetData" [fromHeader]="true">
 </ws-widget-grid-layout>
