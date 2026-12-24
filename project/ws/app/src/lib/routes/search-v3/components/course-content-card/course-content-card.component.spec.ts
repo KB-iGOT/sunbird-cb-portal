@@ -237,6 +237,18 @@ describe('CourseContentCardComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('thumbnail', () => {
+    it('should fall back to the default thumbnail used by the image container', () => {
+      expect(component.defaultThumbnail).toBe('/assets/instances/eagle/app_logos/default.png');
+    });
+
+    it('should keep the configured default thumbnail when content has no poster image', () => {
+      component.content = { identifier: 'do_1', appIcon: '' };
+      expect(component.content.posterImage).toBeUndefined();
+      expect(component.defaultThumbnail).toBeTruthy();
+    });
+  });
+
   describe('ngOnInit', () => {
     it('should initialize compentencyKey from config service', () => {
       component.ngOnInit();
