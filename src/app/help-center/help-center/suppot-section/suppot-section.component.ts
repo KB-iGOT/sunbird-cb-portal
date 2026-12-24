@@ -71,8 +71,8 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
     secondaryHelpPhone?: string
   } = {};
   zohoHtml: any
-  zohoUrl: any = '/assets/static-data/support-html/zoho_karmayogi_form.html'
-  constructor(private zohoFormService: ZohoFormService, private http: HttpClient,
+  zohoUrl: any = '/assets/static-data/support-html/zoho_learner_portal_form.html'
+  constructor(private zohoLearnerFormService: ZohoLearnerFormService, private http: HttpClient,
     private sanitizer: DomSanitizer, public dialog: MatDialog, private snackBar: MatSnackBar,
     private configSvc: ConfigurationsService) {
 
