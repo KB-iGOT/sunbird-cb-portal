@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core'
 import { RouterModule, Routes } from '@angular/router'
 import { PageModule, PageComponent } from '@sunbird-cb/collection'
 import { ExploreDetailResolve, PageResolve, PageNameResolve, ModuleNameResolve } from '@sunbird-cb/utils-v2'
+import { DomainHomeGuard } from '../guards/domain-home.guard'
 import { GeneralGuard } from '../guards/general.guard'
 import { AppTocResolverService } from '@sunbird-cb/toc'
 // import { AppHomePageResolverService } from '../services/app-home-page-resolver.service'
@@ -58,7 +59,7 @@ const routes: Routes = [
       microSiteData: FormMicroSiteDataService,
       // pageData: AppHomePageResolverService,
     },
-    canActivate: [GeneralGuard],
+    canActivate: [DomainHomeGuard, GeneralGuard],
   },
   {
     path: 'cbp',

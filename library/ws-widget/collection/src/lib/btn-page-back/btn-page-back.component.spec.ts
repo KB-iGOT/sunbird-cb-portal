@@ -39,4 +39,9 @@ describe('BtnPageBackComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy()
   })
+
+  it('should link Home to /page/home, where DomainHomeGuard picks the home of the domain', () => {
+    component.widgetData = { url: 'home', titles: [{ title: 'Profile', url: 'none', icon: 'person' }] }
+    expect(component.backUrl.routeUrl).toBe('/page/home')
+  })
 })
