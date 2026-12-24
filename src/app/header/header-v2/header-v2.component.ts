@@ -31,6 +31,8 @@ export class HeaderV2Component implements OnInit {
   @Input() showHubs = false
   @Input() config: any
   @Input() isHomePage = false
+  // show just the logo: no app-download strip, search, menus or NPS strip
+  @Input() logoOnly = false
 
   isXSmall$ = this.valueSvc.isXSmall$
   mobileTopHeaderVisibilityStatus = signal<boolean>(true)

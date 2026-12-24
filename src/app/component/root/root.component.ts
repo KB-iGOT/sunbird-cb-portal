@@ -274,10 +274,21 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
     return path.slice(0, end) === '/app/learn/bharat-kalp'
   }
 
+  /**
+   * The public help centre (/helpcenter) opened without a session: the page keeps only the header
+   * logo, since search, menus and footer links all lead to pages that need a login.
+   */
+  get isGuestHelpCenter(): boolean {
+    const path = (this.currentUrl || window.location.pathname).split(/[?#]/)[0]
+    const isHelpCenter = path === '/helpcenter' || path.startsWith('/helpcenter/')
+    return isHelpCenter && !this.configSvc.userProfile?.userId
+  }
+
   get showMenuBardetails(): boolean {
     // a NOT-MY-USER account has nowhere to navigate, so it gets no sidebar
     return this.menuBarDetails && this.currentUrl &&
       !this.restrictionSvc.isNotMyUser &&
+      !this.isGuestHelpCenter &&
       !this.currentUrl.includes('public') &&
       !this.currentUrl.includes('viewer') &&
       // self-registration via QR runs without the app chrome
@@ -297,7 +308,7 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
    */
   get showJagoChatbot(): boolean {
     const featureFlags = this.domainConfSvc.getGlobalConfig().featureFlags
-    return !this.hideHeaderAndFooter && !!featureFlags && featureFlags.jagochatbot === true
+    return !this.hideHeaderAndFooter && !this.isGuestHelpCenter && !!featureFlags && featureFlags.jagochatbot === true
   }
 
   @ViewChild('previewContainer', { read: ViewContainerRef, static: true })

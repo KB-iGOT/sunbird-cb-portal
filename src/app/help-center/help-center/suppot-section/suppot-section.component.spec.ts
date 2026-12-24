@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { HttpClient } from '@angular/common/http'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { ConfigurationsService } from '@sunbird-cb/utils-v2'
 import { ZohoFormService } from '../../../header/header/zoho-form.service'
 import { autoMock } from 'src/testing/auto-mock'
 
@@ -17,6 +18,7 @@ jest.mock('@ws/app', () => ({
 describe('SuppotSectionComponent', () => {
   let component: SuppotSectionComponent
   let fixture: ComponentFixture<SuppotSectionComponent>
+  const configSvc: any = { userProfile: null }
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -26,6 +28,7 @@ describe('SuppotSectionComponent', () => {
         { provide: HttpClient, useValue: autoMock() },
         { provide: MatDialog, useValue: autoMock() },
         { provide: MatSnackBar, useValue: autoMock() },
+        { provide: ConfigurationsService, useValue: configSvc },
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -43,5 +46,23 @@ describe('SuppotSectionComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy()
+  })
+
+  it('should show the ticket card to guests only when the config allows it', () => {
+    configSvc.userProfile = null
+    component.createTicket = { enableInNonLoggedInPage: false }
+    expect(component.showCreateTicket).toBe(false)
+    component.createTicket = {}
+    expect(component.showCreateTicket).toBe(false)
+    component.createTicket = { enableInNonLoggedInPage: true }
+    expect(component.showCreateTicket).toBe(true)
+  })
+
+  it('should show the ticket card to logged in users unless the section is disabled', () => {
+    configSvc.userProfile = { userId: 'user-1' }
+    component.createTicket = { enableInNonLoggedInPage: false }
+    expect(component.showCreateTicket).toBe(true)
+    component.enabledSections = { createTicket: false }
+    expect(component.showCreateTicket).toBe(false)
   })
 })

@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http'
 import { DomSanitizer } from '@angular/platform-browser'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { ConfigurationsService } from '@sunbird-cb/utils-v2'
 interface Admin {
   name: string
   designation: string
@@ -72,12 +73,20 @@ export class SuppotSectionComponent implements OnInit, OnChanges {
   zohoHtml: any
   zohoUrl: any = '/assets/static-data/support-html/zoho_karmayogi_form.html'
   constructor(private zohoFormService: ZohoFormService, private http: HttpClient,
-    private sanitizer: DomSanitizer, public dialog: MatDialog, private snackBar: MatSnackBar) {
+    private sanitizer: DomSanitizer, public dialog: MatDialog, private snackBar: MatSnackBar,
+    private configSvc: ConfigurationsService) {
 
   }
 
   isSectionEnabled(section: string): boolean {
     return this.enabledSections[section] !== false
+  }
+
+  /** Without a session the ticket card shows only if the form config opts in (createTicket.enableInNonLoggedInPage) */
+  get showCreateTicket(): boolean {
+    const isLoggedIn = !!this.configSvc.userProfile?.userId
+    return this.isSectionEnabled('createTicket') &&
+      (isLoggedIn || this.createTicket.enableInNonLoggedInPage === true)
   }
 
   ngOnInit() {
