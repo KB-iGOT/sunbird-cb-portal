@@ -1,6 +1,5 @@
-import { Location } from '@angular/common'
 import { DestroyRef, inject } from '@angular/core'
-import { ActivatedRoute, Router } from '@angular/router'
+import { ActivatedRoute } from '@angular/router'
 import { DomainConfService } from '@sunbird-cb/utils-v2'
 import { Subject } from 'rxjs'
 
@@ -24,18 +23,13 @@ describe('ExtCourseViewComponent', () => {
   let mockRoute: any
   let mockDomainConfSvc: any
   let mockDestroyRef: any
-  let mockRouter: any
-  let mockLocation: any
   let routeData$: Subject<any>
   let destroyCallbacks: any[]
   let queryParams: { [key: string]: any }
-  let openSpy: jest.SpyInstance
   const mockInject: any = inject
 
   beforeEach(() => {
     jest.clearAllMocks()
-    // jsdom does not implement window.open; every launch url is now opened in a new tab.
-    openSpy = jest.spyOn(window, 'open').mockReturnValue(null)
     routeData$ = new Subject<any>()
     destroyCallbacks = []
     queryParams = { id: 'do_123' }
@@ -59,16 +53,7 @@ describe('ExtCourseViewComponent', () => {
       }),
     }
 
-    mockRouter = { navigated: true, navigateByUrl: jest.fn() }
-    mockLocation = { back: jest.fn() }
-
     mockInject.mockImplementation((token: any) => {
-      if (token === Router) {
-        return mockRouter
-      }
-      if (token === Location) {
-        return mockLocation
-      }
       if (token === ActivatedRoute) {
         return mockRoute
       }
@@ -84,17 +69,11 @@ describe('ExtCourseViewComponent', () => {
     component = new ExtCourseViewComponent()
   })
 
-  afterEach(() => {
-    openSpy.mockRestore()
-  })
-
   it('should create with default values', () => {
     expect(component).toBeTruthy()
     expect(component.ltiLaunchUrl).toBe('')
     expect(component.appIcon).toBe('')
     expect(component.previewUrl).toBe('')
-    expect(component.openInNewTab).toBe(false)
-    expect(component.popupBlocked).toBe(false)
   })
 
   it('should set the app icon from the domain config service', () => {
@@ -177,108 +156,20 @@ describe('ExtCourseViewComponent', () => {
     expect(toIframeUrl(123)).toBe('')
   })
 
-  describe('opening the launch url in a new tab', () => {
-    const launchUrl = 'https://lti.example.com/launch?iss=x&lti_message_hint=%7B%22a%22:1%7D'
-
-    beforeEach(() => {
-      jest.useFakeTimers()
-    })
-
-    afterEach(() => {
-      jest.useRealTimers()
-    })
-
-    it('should open the url in a new tab and go back when coming from inside the app', () => {
-      const tab: any = { opener: window }
-      openSpy.mockReturnValue(tab)
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
-
-      expect(component.openInNewTab).toBe(true)
-      expect(component.popupBlocked).toBe(false)
-      expect(openSpy).toHaveBeenCalledWith(launchUrl, '_blank')
-      expect(tab.opener).toBeNull()
-
-      expect(mockLocation.back).not.toHaveBeenCalled()
-      jest.runAllTimers()
-      expect(mockLocation.back).toHaveBeenCalled()
-      expect(mockRouter.navigateByUrl).not.toHaveBeenCalled()
-    })
-
-    it('should go to the course toc (replacing history) on a direct page load', () => {
-      mockRouter.navigated = false
-      openSpy.mockReturnValue({ opener: window })
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
-      jest.runAllTimers()
-
-      expect(mockLocation.back).not.toHaveBeenCalled()
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/app/toc/ext/do_123', { replaceUrl: true })
-    })
-
-    it('should go home on a direct page load without an id', () => {
-      mockRouter.navigated = false
-      queryParams = {}
-      openSpy.mockReturnValue({ opener: window })
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
-      jest.runAllTimers()
-
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true })
-    })
-
-    it('should stay on the page and show the button when the popup is blocked', () => {
-      openSpy.mockReturnValue(null)
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
-      jest.runAllTimers()
-
-      expect(component.popupBlocked).toBe(true)
-      expect(mockLocation.back).not.toHaveBeenCalled()
-      expect(mockRouter.navigateByUrl).not.toHaveBeenCalled()
-
-      // Clicking the button opens the tab and then navigates back.
-      openSpy.mockReturnValue({ opener: window })
-      component.openCourse()
-      jest.runAllTimers()
-      expect(openSpy).toHaveBeenCalledTimes(2)
-      expect(mockLocation.back).toHaveBeenCalled()
-    })
-
-    it('should open any provider url in a new tab, including a normalised redirectUrl', () => {
-      openSpy.mockReturnValue({ opener: window })
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { redirectUrl: 'http://igot.myhbp.org/x.html' } } })
-
-      expect(component.openInNewTab).toBe(true)
-      expect(openSpy).toHaveBeenCalledWith('https://igot.myhbp.org/x.html', '_blank')
-    })
-
-    it('should reset popupBlocked when new route data arrives', () => {
-      component.ngOnInit()
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: launchUrl } } })
-      expect(component.popupBlocked).toBe(true)
-
-      openSpy.mockReturnValue({ opener: window })
-      routeData$.next({ pageData: { result: { ltiLaunchUrl: 'https://other.example.com/launch' } } })
-      expect(component.popupBlocked).toBe(false)
-      expect(openSpy).toHaveBeenLastCalledWith('https://other.example.com/launch', '_blank')
-    })
-  })
-
-  it('should not open a new tab when the resolved data has no launch url', () => {
+  it('should not open the launch url in a new window', () => {
+    const openSpy = jest.spyOn(window, 'open').mockReturnValue(null)
     component.ngOnInit()
-    routeData$.next({ pageData: null })
-    expect(component.openInNewTab).toBe(false)
+    routeData$.next({ pageData: { result: { ltiLaunchUrl: 'https://lti.example.com/launch' } } })
 
-    routeData$.next({ pageData: { result: { redirectUrl: 'javascript:alert(1)' } } })
-    expect(component.openInNewTab).toBe(false)
+    expect(component.ltiLaunchUrl).toBe('https://lti.example.com/launch')
     expect(openSpy).not.toHaveBeenCalled()
+    openSpy.mockRestore()
   })
 
-  it('should not open a tab when there is no launch url', () => {
-    component.openCourse()
-    expect(openSpy).not.toHaveBeenCalled()
+  it('should leave the launch url empty when redirectUrl is not a valid http(s) url', () => {
+    component.ngOnInit()
+    routeData$.next({ pageData: { result: { redirectUrl: 'javascript:alert(1)' } } })
+    expect(component.ltiLaunchUrl).toBe('')
   })
 
   it('should stop listening to route data once destroyed', () => {
