@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog'
 import _ from 'lodash'
 import moment from 'moment'
 import { EventService } from '../../services/events.service'
+import { isConfigEnabled, readEventPageConfig } from '../../services/events-config.utils'
 import { TranslateService } from '@ngx-translate/core'
 import { MultilingualTranslationsService, ConfigurationsService } from '@sunbird-cb/utils-v2'
 import { NsDiscussionV2 } from '@sunbird-cb/discussion-v2'
@@ -64,6 +65,7 @@ export class EventPlayerComponent implements OnInit {
       this.micrositeRedirect = getViewerRedirect(this.router, params.get(VIEWER_REDIRECT_PARAM))
     })
     this.skeletonLoader = true
+    this.pageData = readEventPageConfig(this.route)
     this.route.params.subscribe(params => {
       this.eventId = params?.eventId || ''
       this.callEventRead()
@@ -103,15 +105,22 @@ export class EventPlayerComponent implements OnInit {
       this.skeletonLoader = false
     })
   }
+  /**
+   * Whether a part of the player page shows: `eventPlayer.<part>` of the page config, shown when missing.
+   * Parts: eventInfoTab, description, presenters, agenda, discussionTab
+   */
+  isPlayerEnabled(part: string): boolean {
+    return isConfigEnabled(this.pageData?.eventPlayer, part)
+  }
+
   checkEnrollFlowItems() {
-    this.pageData = (this.route.parent && this.route.parent.snapshot.data.pageData.data) || {}
+    this.pageData = readEventPageConfig(this.route)
     this.enrollFlowItems = this.pageData.enrollFlowItems
     if (this.batchId) {
       this.getUseEnrolled()
     }
-    this.discussWidgetData = (this.route.parent && this.route.parent.snapshot.data.pageData.data.discussWidgetData) || []
-    this.pageData = (this.route.parent && this.route.parent.snapshot.data.pageData.data) || {}
-    if (this.discussWidgetData) {
+    this.discussWidgetData = this.pageData.discussWidgetData || []
+    if (this.discussWidgetData && this.isPlayerEnabled('discussionTab')) {
       if (this.eventId) {
         this.discussWidgetData.newCommentSection.commentTreeData.entityId = this.eventId
         if (this.discussWidgetData.commentsList.repliesSection && this.discussWidgetData.commentsList.repliesSection.newCommentReply) {
@@ -131,7 +140,7 @@ export class EventPlayerComponent implements OnInit {
     if (this.configSvc.userProfile) {
       userId = this.configSvc.userProfile.userId || ''
     }
-    this.discussWidgetData = (this.route.parent && this.route.parent.snapshot.data.pageData.data.discussWidgetData) || []
+    this.discussWidgetData = this.pageData.discussWidgetData || []
     if (this.eventData && userId) {
       this.eventSvc.getIsEnrolled(userId, this.eventData.identifier, this.batchId).subscribe((data: any) => {
         /* tslint:disable */

@@ -5,6 +5,7 @@ import { environment } from 'src/environments/environment'
 import { TranslateService } from '@ngx-translate/core'
 import { ActivatedRoute, Router } from '@angular/router'
 import { EventService, needsEnrollCount } from '../../services/events.service'
+import { isConfigEnabled, readEventPageConfig } from '../../services/events-config.utils'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { MatDialog } from '@angular/material/dialog'
 import { DialogConfirmComponent } from '../../../../routes/dialog-confirm/dialog-confirm.component'
@@ -78,8 +79,8 @@ export class RightMenuCardComponent implements OnInit, OnDestroy, OnChanges {
   ngOnInit(): void {
     this.loadEnrolledEventData()
 
-    this.kparray = (this.route.parent && this.route.parent.snapshot.data.pageData.data.karmaPoints) || []
-    this.pageConfig = this.route.parent && this.route.parent.snapshot.data.pageData.data
+    this.pageConfig = readEventPageConfig(this.route)
+    this.kparray = this.pageConfig.karmaPoints || []
     if (this.eventData) {
 
       this.startTime = this.eventData.startTime.split('+')[0].replace(/(.*)\D\d+/, '$1')
@@ -127,7 +128,7 @@ export class RightMenuCardComponent implements OnInit, OnDestroy, OnChanges {
 
       }
       // live Samuhik Charcha only; other events never fetch the count, so they show no slot messages
-      this.showEnrolledCount = needsEnrollCount(this.eventData)
+      this.showEnrolledCount = needsEnrollCount(this.eventData) && this.isMenuEnabled('enrolledCount')
       if (this.showEnrolledCount) {
         this.getEnrolledUserCount()
       }
@@ -172,6 +173,15 @@ export class RightMenuCardComponent implements OnInit, OnDestroy, OnChanges {
   ngOnChanges() {
     this.loadEnrolledEventData()
     // console.log(this.enrolledEvent)
+  }
+
+  /**
+   * Whether a part of the card shows: `eventToc.rightMenu.<part>` of the page config, shown when missing.
+   * Parts: share, enroll, viewRecording, joinEvent, enrolledCount, dateTime, karmaPoints,
+   * certificateInfo, agenda, eventType, hostedBy, speakers
+   */
+  isMenuEnabled(part: string): boolean {
+    return isConfigEnabled(this.pageConfig, ['eventToc', 'rightMenu', part])
   }
 
   customDateFormat(date: any, time: any) {

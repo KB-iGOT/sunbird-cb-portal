@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core'
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing'
 import { Router } from '@angular/router'
 import { TranslateService } from '@ngx-translate/core'
-import { EventService, ConfigurationsService, MultilingualTranslationsService } from '@sunbird-cb/utils-v2'
+import { EventService, ConfigurationsService, DomainConfService, MultilingualTranslationsService } from '@sunbird-cb/utils-v2'
 import { autoMock } from 'src/testing/auto-mock'
 
 import { EventCardV2Component } from './event-card-v2.component'
@@ -20,6 +20,7 @@ describe('CardContentV2Component', () => {
         { provide: MultilingualTranslationsService, useValue: autoMock() },
         { provide: TranslateService, useValue: autoMock() },
         { provide: Router, useValue: autoMock() },
+        { provide: DomainConfService, useValue: autoMock() },
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: true, rethrowErrors: false },

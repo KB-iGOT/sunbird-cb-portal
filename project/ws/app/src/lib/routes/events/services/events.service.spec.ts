@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { EventService } from './events.service'
+import { EventsConfigService } from './events-config.service'
 import { FormExtService } from '../../../routes/services/form-ext.service'
 import { environment } from '../../../../../../../../src/environments/environment'
 import { of } from 'rxjs'
@@ -39,6 +40,17 @@ describe('EventService', () => {
 
   afterEach(() => {
     httpMock.verify()
+  })
+
+  it('sends no request for an API the role\'s form disables', () => {
+    jest.spyOn(TestBed.inject(EventsConfigService), 'apiUrl').mockReturnValue('')
+    const next = jest.fn()
+    const complete = jest.fn()
+    service.getEventEngagements().subscribe({ next, complete })
+    service.getCourseEnrollData(mockUserId, mockRequest).subscribe(res => expect(res).toEqual({ data: null, error: null }))
+    httpMock.expectNone(() => true)
+    expect(next).not.toHaveBeenCalled()
+    expect(complete).toHaveBeenCalled()
   })
 
   it('should be created', () => {
