@@ -137,6 +137,15 @@ describe('PlayerOfflineSessionComponent', () => {
       expect(audio.hasAttribute('autoplay')).toBe(false)
     })
 
+    it.each([[0, 'video'], [1, 'audio']])('resource %i → the %s offers no download, in its menu or on right-click', (index, tag) => {
+      select(index)
+      const media: HTMLMediaElement = fixture.nativeElement.querySelector(tag)
+      expect(media.getAttribute('controlsList')).toBe('nodownload')
+      const rightClick = new MouseEvent('contextmenu', { cancelable: true })
+      media.dispatchEvent(rightClick)
+      expect(rightClick.defaultPrevented).toBe(true)
+    })
+
     it('a "document" whose file is an mp4 / mp3 still plays (older toc classification)', () => {
       const legacy = { sessionId: 's', sessionHandouts: [] as any[] }
       const content = { identifier: 's', name: 'S', sessionData: legacy }

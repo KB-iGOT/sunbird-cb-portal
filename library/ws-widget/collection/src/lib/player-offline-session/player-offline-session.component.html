@@ -25,11 +25,11 @@
                         </ng-container>
                     </div>
 
-                    <!-- native media, no autoplay; *ngFor over [src] swaps the element per selection, which stops the old one -->
+                    <!-- native media, no autoplay, no download option (menu or right-click); *ngFor over [src] swaps the element per selection, which stops the old one -->
                     <div *ngSwitchCase="'video'" class="stage__video">
                         <ng-container *ngFor="let src of [current.mediaUrl]; trackBy: trackBySelf">
-                            <video [src]="src" controls playsinline preload="metadata"
-                                [attr.aria-label]="current.resource?.title"></video>
+                            <video [src]="src" controls controlsList="nodownload" playsinline preload="metadata"
+                                (contextmenu)="$event.preventDefault()" [attr.aria-label]="current.resource?.title"></video>
                         </ng-container>
                     </div>
 
@@ -37,8 +37,8 @@
                         <span class="stage__icon-circle" aria-hidden="true"><mat-icon>audiotrack</mat-icon></span>
                         <p class="stage__heading">{{ current.resource?.title }}</p>
                         <ng-container *ngFor="let src of [current.mediaUrl]; trackBy: trackBySelf">
-                            <audio [src]="src" controls preload="metadata"
-                                [attr.aria-label]="current.resource?.title"></audio>
+                            <audio [src]="src" controls controlsList="nodownload" preload="metadata"
+                                (contextmenu)="$event.preventDefault()" [attr.aria-label]="current.resource?.title"></audio>
                         </ng-container>
                     </div>
 
