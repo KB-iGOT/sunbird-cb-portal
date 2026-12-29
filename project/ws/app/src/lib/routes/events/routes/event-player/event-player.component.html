@@ -55,14 +55,14 @@
     </div> -->
 
        <mat-tab-group>
-      <mat-tab label="{{'events.eventInfo' | translate}}">
+      <mat-tab label="{{'events.eventInfo' | translate}}" *ngIf="isPlayerEnabled('eventInfoTab')">
         <ng-template matTabContent>
           <div class="event-info flex flex-col gap-8 pt-6 pb-8">
-            <section class="flex flex-col gap-2">
+            <section class="flex flex-col gap-2" *ngIf="isPlayerEnabled('description')">
               <h2 class="f-medium mat-title">{{ 'event.eventDescription' | translate }}</h2>
               <p class="word-break">{{eventData?.description}}</p>
             </section>
-            <section class="flex flex-col gap-2" *ngIf="eventData?.creatorDetails">
+            <section class="flex flex-col gap-2" *ngIf="isPlayerEnabled('presenters') && eventData?.creatorDetails">
               <h2 class="f-medium mat-title">{{ 'event.eventPresenters' | translate }}</h2>
               <div class="flex flex-wrap">
                 <div class="flex mobile-width" *ngFor="let user of eventData?.creatorDetails">
@@ -71,7 +71,7 @@
                 </div>
               </div>
             </section>
-            <section class="flex flex-col gap-2" *ngIf="eventData?.learningObjective">
+            <section class="flex flex-col gap-2" *ngIf="isPlayerEnabled('agenda') && eventData?.learningObjective">
               <h2 class="f-medium mat-title">{{ 'event.eventAgenda' | translate }}</h2>
               <p class="word-break">{{eventData?.learningObjective}}</p>
             </section>
@@ -79,7 +79,7 @@
         </ng-template>
       </mat-tab>
       
-      <mat-tab label="{{'apptocsinglepage.startDiscussion' | translate}}">
+      <mat-tab label="{{'apptocsinglepage.startDiscussion' | translate}}" *ngIf="isPlayerEnabled('discussionTab')">
         <ng-template matTabContent>
           <ng-container *ngIf="!skeletonLoader">
             <div class="flex flex-col ratings-div gap-10 mt-4" id="ratingsDiv" *ngIf="discussWidgetData && discussWidgetData?.newCommentSection?.commentTreeData?.entityId">

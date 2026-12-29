@@ -16,7 +16,7 @@ import { AppHierarchyResolverService } from './services/app-hierarchy-resolver.s
 import { AppEnrollmentResolverService } from './services/app-enrollment-resolver.service'
 import { AppContentResolverService } from './services/app-content-read-resolver.service'
 import { AppGyaanKarmayogiService } from './services/app-gyaan-karmayogi.service'
-import { AppEventPageResolverService } from './services/app-event-page-resolver.service'
+import { eventsFormResolver } from '@ws/app/src/lib/routes/events/services/events-form.resolver'
 import { HomeResolverService } from './home/home/home-resolver.service'
 import { FormDataResolverService } from './services/form-data-resolver.service'
 import { FormConfigResolverService } from './services/form-config-resolver.service'
@@ -638,9 +638,11 @@ const routes: Routes = [
       pageKey: 'event',
       pageId: 'app/event-hub',
       module: 'Events',
+      // role based `events` form (hub, view all, see all, my events); see EventsConfigService
+      eventsFormScope: 'hub',
     },
     resolve: {
-      pageData: AppEventPageResolverService,
+      pageData: eventsFormResolver,
     },
   },
   {

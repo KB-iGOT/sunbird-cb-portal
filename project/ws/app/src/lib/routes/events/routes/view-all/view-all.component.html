@@ -4,17 +4,17 @@
   <div class="flex ">
     <div class="container-balanced w-full">
       <div class="grid grid-cols-12 gap-4">
-        <div class="col-span-12 md:col-span-9">
+        <div class="col-span-12" [ngClass]="{ 'md:col-span-9': showFilters }">
           <div class="flex flex-row items-center justify-between search-block mb-3 gap-4 pl-2 md:pl-0 pr-0 md:pr-5">
-            <input type="text" [formControl]="searchControl" placeholder="{{'events.searchEvents' | translate}}"
+            <input *ngIf="showSearch" type="text" [formControl]="searchControl" placeholder="{{'events.searchEvents' | translate}}"
               class="flex-1 search-input">
-            <div class="md:hidden" (click)="openBottomSheet()"><mat-icon>filter_list</mat-icon></div>
+            <div class="md:hidden" *ngIf="showFilters" (click)="openBottomSheet()"><mat-icon>filter_list</mat-icon></div>
           </div>
           <div class="flex justify-between mb-3 items-center" *ngIf="contentDataList.length">
             <div class="results-header my-4 ml-3">{{'events.events' | translate}}
               <span>({{totalEventsCount}})</span>
             </div>
-            <div class="item_dropdown_box pr-2 md:pr-6">
+            <div class="item_dropdown_box pr-2 md:pr-6" *ngIf="showSort">
               <div class="flex flex-1 flex-wrap section-input">
                 <div class="item">
                   <mat-menu #appMenu="matMenu">
@@ -89,14 +89,14 @@
             </ng-template>
           </div>
         </div>
-        <div class="col-span-3 hidden md:block">
+        <div class="col-span-3 hidden md:block" *ngIf="showFilters">
           <div class="w-72 bg-white p-4 rounded-lg shadow">
             <div class="flex justify-between items-center mb-4">
               <div class="filter-heading">{{'events.filterBy' | translate}}</div>
               <div class="clear cursor-pointer" (click)="clearAll()">{{'events.clearAll' | translate}}</div>
             </div>
             <!-- API-driven Event Type Filter -->
-            <ng-container *ngIf="resourceTypeFacets.length">
+            <ng-container *ngIf="filterEnabled('resourceType') && resourceTypeFacets.length">
               <div class="individual-block">
                 <div class="list mb-4">
                   <p class="filter-heading mb-4">{{'events.eventType' | translate}}</p>
@@ -105,7 +105,7 @@
                     <div class="check-list">
                       <mat-checkbox [checked]="canCheck('resourceType', eType)"
                         (change)="changeSelection($event?.checked, 'resourceType', eType)"
-                        class="mat-gyaan-filter">{{eType.name | titlecase}} ({{eType.count}})</mat-checkbox>
+                        class="mat-gyaan-filter">{{eType.name | titlecase}}<ng-container *ngIf="eType.count !== undefined && eType.count !== null"> ({{eType.count}})</ng-container></mat-checkbox>
                     </div>
                   </ng-container>
                   <ng-container *ngIf="!showMoreResourceTypes && resourceTypeFacets.length > 2">
@@ -124,7 +124,7 @@
               </div>
             </ng-container>
             <!-- Organisation Filter (from API facets) -->
-            <ng-container *ngIf="sourceNameFacets.length">
+            <ng-container *ngIf="filterEnabled('sourceName') && sourceNameFacets.length">
               <div class="individual-block">
                 <div class="list mb-4">
                   <div class="line mb-4"></div>
@@ -134,7 +134,7 @@
                     <div class="check-list">
                       <mat-checkbox [checked]="isSourceSelected(source.name)"
                         (change)="toggleSourceFilter(source.name, $event?.checked)"
-                        class="mat-gyaan-filter">{{source.name | titlecase}} ({{source.count}})</mat-checkbox>
+                        class="mat-gyaan-filter">{{source.name | titlecase}}<ng-container *ngIf="source.count !== undefined && source.count !== null"> ({{source.count}})</ng-container></mat-checkbox>
                     </div>
                   </ng-container>
                   <ng-container *ngIf="!showMoreSources && sourceNameFacets.length > 2">

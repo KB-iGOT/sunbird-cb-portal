@@ -204,6 +204,7 @@ describe('EventDetailComponent', () => {
     }
 
     eventServiceMock = {
+      isApiEnabled: jest.fn().mockReturnValue(true),
       getEventData: jest.fn().mockReturnValue(of({
         result: {
           event: {
@@ -308,7 +309,8 @@ describe('EventDetailComponent', () => {
       snackBarMock,
       netCoreServiceMock,
       contentServiceMock,
-      routerMock
+      routerMock,
+      { cardConfig: {}, hasApiOverride: jest.fn().mockReturnValue(false), isEnabled: jest.fn().mockReturnValue(true), apiUrl: jest.fn() } as any
     )
 
     // Setup DOM elements that would normally be provided by ViewChild
@@ -335,7 +337,8 @@ describe('EventDetailComponent', () => {
       snackBarMock,
       netCoreServiceMock,
       contentServiceMock,
-      routerMock
+      routerMock,
+      { cardConfig: {}, hasApiOverride: jest.fn().mockReturnValue(false), isEnabled: jest.fn().mockReturnValue(true), apiUrl: jest.fn() } as any
     )
 
     expect(translateServiceMock.setDefaultLang).toHaveBeenCalledWith('en')

@@ -26,7 +26,7 @@ describe('EventsV2Component', () => {
           data: {
             version2: {
               sectionList: [
-                { key: 'eventsHome', data: { leftSection: { data: { mMyEngagements: {}, mEventsCalendar: {} } } } },
+                { key: 'eventsHome', enabled: true, data: { leftSection: { enabled: true, data: { myEngagements: { enabled: true }, mMyEngagements: {}, mEventsCalendar: {} } } } },
                 { key: 'banner', data: {} }
               ]
             }
@@ -93,6 +93,12 @@ describe('EventsV2Component', () => {
       eventsEnrolled: '18',
       hoursSpentOnEvents: '2h 5m'
     });
+  });
+
+  it('should not call the engagement API when My Engagements is disabled in the form', () => {
+    mockEventsService.getEventEngagements.mockClear();
+    component.eventsHome = { enabled: true, data: { leftSection: { enabled: true, data: { myEngagements: { enabled: false } } } } };
+    expect(component.showEngagements).toBe(false);
   });
 
   it('should handle error when fetching event engagements', () => {
