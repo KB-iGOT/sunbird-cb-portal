@@ -48,7 +48,20 @@ export class EventsV2Component {
   }
 
   ngOnInit(): void {
-    this.getEventsEngagemeants()
+    if (this.showEngagements) {
+      this.getEventsEngagemeants()
+    }
+  }
+
+  /**
+   * The enroll summary API feeds only the My Engagements section: when the role's form switches
+   * that section (or the parts around it) off, the API is not called either
+   */
+  get showEngagements(): boolean {
+    // same conditions as the template's *ngIf around ws-app-events-engagement
+    return !!this.eventsHome?.enabled
+      && !!this.eventsHome?.data?.leftSection?.enabled
+      && !!this.eventsHome?.data?.leftSection?.data?.myEngagements?.enabled
   }
 
   getEventsEngagemeants() {

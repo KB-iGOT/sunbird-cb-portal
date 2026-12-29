@@ -11,7 +11,7 @@ import { ViewAllComponent } from './routes/view-all/view-all.component'
 import { SeeAllComponent } from './routes/events/see-all/see-all.component'
 import { EventVideoPlayerComponent } from './components/event-video-player/event-video-player.component'
 import { EventsV2Component } from './routes/events-v2/events-v2.component'
-import { AppEventPageResolverService } from '../../routes/services/app-event-page-resolver.service'
+import { eventsFormResolver } from './services/events-form.resolver'
 import { MyAllEventsComponent } from './routes/events/my-all-events/my-all-events.component'
 
 const routes: Routes = [
@@ -36,9 +36,10 @@ const routes: Routes = [
           pageKey: 'event',
           pageId: 'app/event-hub',
           module: 'Events',
+          eventsFormScope: 'hub',
         },
         resolve: {
-          pageData: AppEventPageResolverService,
+          pageData: eventsFormResolver,
         },
       },
       {
@@ -47,6 +48,10 @@ const routes: Routes = [
         data: {
           pageId: 'see-all',
           module: 'Events',
+          eventsFormScope: 'hub',
+        },
+        resolve: {
+          pageData: eventsFormResolver,
         },
       },
       {
@@ -55,6 +60,10 @@ const routes: Routes = [
         data: {
           pageId: 'my-events',
           module: 'Events',
+          eventsFormScope: 'hub',
+        },
+        resolve: {
+          pageData: eventsFormResolver,
         },
       },
       {
@@ -63,9 +72,10 @@ const routes: Routes = [
         data: {
           pageId: 'view-all',
           module: 'Events',
+          eventsFormScope: 'hub',
         },
         resolve: {
-          pageData: AppEventPageResolverService,
+          pageData: eventsFormResolver,
         },
       },
       {
@@ -74,6 +84,11 @@ const routes: Routes = [
         data: {
           pageId: 'home/:eventId',
           module: 'Events',
+          // role based `eventToc` form (falls back to the `events` form)
+          eventsFormScope: 'toc',
+        },
+        resolve: {
+          tocPageData: eventsFormResolver,
         },
       },
       {
@@ -99,10 +114,11 @@ const routes: Routes = [
               resourceType: 'youtube',
               module: 'Events',
               pageId: 'youtube',
+              eventsFormScope: 'toc',
             },
             resolve: {
               content: EventResolve,
-              pageData: AppEventPageResolverService,
+              pageData: eventsFormResolver,
             },
           },
           {
@@ -112,10 +128,11 @@ const routes: Routes = [
               resourceType: 'video',
               module: 'Events',
               pageId: 'video',
+              eventsFormScope: 'toc',
             },
             resolve: {
               content: EventResolve,
-              pageData: AppEventPageResolverService,
+              pageData: eventsFormResolver,
             },
           },
         ],
@@ -123,9 +140,11 @@ const routes: Routes = [
           resourceType: 'pdf',
           module: 'Events',
           pageId: 'player/:eventId',
+          eventsFormScope: 'toc',
         },
         resolve: {
           content: ViewerResolve,
+          tocPageData: eventsFormResolver,
         },
       },
     ],

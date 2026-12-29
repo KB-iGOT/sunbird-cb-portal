@@ -4,7 +4,7 @@
     <div class="event-image">
       <img src="{{eventData?.appIcon | pipePublicURL}}" class="event-card-image" *ngIf="eventData?.appIcon">
       <img src="/assets/icons/Events_default.png" class="event-card-image" *ngIf="!eventData?.appIcon">
-      <div (click)="onClickOfShare()" class="flex flex-row items-center justify-end gap-2 share-tag">
+      <div *ngIf="isMenuEnabled('share')" (click)="onClickOfShare()" class="flex flex-row items-center justify-end gap-2 share-tag">
         <mat-icon>share</mat-icon>
         <div>{{ 'apptocsinglepage.share' | translate }}</div>
       </div>
@@ -30,7 +30,7 @@
             <ng-container *ngIf="eventData?.typeofEvent === 'live' && !pastEvent">
               <ng-container
                 *ngIf="eventData?.courseLinked && (!courseProgress?.completionPercentage || courseProgress?.completionPercentage < 30) && totalUsersEnrolled < eventData?.maxEnrolments">
-                <a *ngIf="userAbleToEnroll" mat-button class="flex-1 action-button" (click)="completeCourse()">
+                <a *ngIf="userAbleToEnroll && isMenuEnabled('enroll')" mat-button class="flex-1 action-button" (click)="completeCourse()">
                   <mat-icon>lock_outline</mat-icon>
                   <span i18n>{{ 'eventDetailsRightCard.enroll' | translate }}</span>
                 </a>
@@ -40,7 +40,7 @@
               </ng-container>
               <ng-container *ngIf="(!eventData?.courseLinked || courseProgress?.completionPercentage >= 30)
                 && totalUsersEnrolled < eventData?.maxEnrolments">
-                <a *ngIf="userAbleToEnroll" mat-button class="flex-1 action-button" target="_blank"
+                <a *ngIf="userAbleToEnroll && isMenuEnabled('enroll')" mat-button class="flex-1 action-button" target="_blank"
                   (click)="enrolltoEvent()">
                   <span i18n>{{ 'eventDetailsRightCard.enroll' | translate }}</span>
                 </a>
@@ -49,7 +49,7 @@
                 </div>
               </ng-container>
             </ng-container>
-            <ng-container *ngIf="eventData?.typeofEvent !== 'live'">
+            <ng-container *ngIf="eventData?.typeofEvent !== 'live' && isMenuEnabled('enroll')">
               <a mat-button class="flex-1 action-button" target="_blank" (click)="enrolltoEvent()">
                 <span i18n>{{ 'eventDetailsRightCard.enroll' | translate }}</span>
               </a>
@@ -57,7 +57,7 @@
           </div>
           <ng-container *ngIf="!batchId">
             <ng-container
-              *ngIf="pageConfig?.enrollFlowItems?.includes(eventData?.resourceType ) && getLink(); else noBatch ">
+              *ngIf="pageConfig?.enrollFlowItems?.includes(eventData?.resourceType ) && getLink() && isMenuEnabled('viewRecording'); else noBatch ">
               <div class="ml-4 mr-6 mb-2 mt-2 view-more  view-all ">
                 <a class="flex-1  action-button" [href]="getLink()" target="_blank"
                   (click)="raiseTelemetry('view-recording')">
@@ -73,14 +73,14 @@
         </ng-container>
         <!--enrolled -->
         <ng-container>
-          <div class="ml-4 mr-6 mb-2 mt-2 view-more  view-all" *ngIf="currentEvent && isEnrolled">
+          <div class="ml-4 mr-6 mb-2 mt-2 view-more  view-all" *ngIf="currentEvent && isEnrolled && isMenuEnabled('joinEvent')">
             <a mat-button class="flex-1 action-button" target="_blank"
               (click)="navigateToPLayer();raiseTelemetry('join-event')">
               <span i18n>{{ 'eventDetailsRightCard.joinEvent' | translate }}</span>
             </a>
           </div>
           <div class="ml-4 mr-6 mb-2 mt-2 view-more  view-all "
-            *ngIf="pastEvent && eventData?.typeofEvent?.toLowerCase() !== 'live' && isEnrolled">
+            *ngIf="pastEvent && eventData?.typeofEvent?.toLowerCase() !== 'live' && isEnrolled && isMenuEnabled('viewRecording')">
             <a mat-button class="flex-1 action-button" target="_blank"
               (click)="navigateToPLayer();raiseTelemetry('view-recording')">
               <span i18n>{{ 'eventDetailsRightCard.viewRecording' | translate }}</span>
@@ -114,7 +114,7 @@
     <!-- keeping the old flow as it is -->
     <ng-container *ngIf="!isenrollFlow">
       <div class="ml-4 mt-2 mr-6 mb-2 view-more view-all" *ngIf="pastEvent">
-        <p mat-button class="margin-top-xs margin-bottom-xs action-button view-recording" *ngIf="isSpvEvent">
+        <p mat-button class="margin-top-xs margin-bottom-xs action-button view-recording" *ngIf="isSpvEvent && isMenuEnabled('viewRecording')">
           <a class="flex-1" [href]="getLink()" target="_blank" (click)="raiseTelemetry('view-recording')">
             <span>{{ 'eventDetailsRightCard.viewRecording' | translate }}</span>
           </a>
@@ -123,7 +123,7 @@
           <span i18n>{{ 'eventDetailsRightCard.eventIsCompleted' | translate }} </span>
         </p>
       </div>
-      <div class="ml-4 mr-6 mb-2 mt-2 view-more view-all" *ngIf="currentEvent">
+      <div class="ml-4 mr-6 mb-2 mt-2 view-more view-all" *ngIf="currentEvent && isMenuEnabled('joinEvent')">
         <a mat-button class="flex-1 action-button" target="_blank"
           (click)="navigateToPLayer();raiseTelemetry('join-event')">
           <span i18n>{{ 'eventDetailsRightCard.joinEvent' | translate }}</span>
@@ -153,7 +153,7 @@
             </div>
           </div>
         </div> -->
-      <div class="timediv">
+      <div class="timediv" *ngIf="isMenuEnabled('dateTime')">
         <span class="mat-subheading-2" role="link" tabindex="0">{{eventData?.startDate | date }}</span>
         <div class="flex flex-wrap" role="link" tabindex="0">
           <span class="flex-wrap ws-mat-accent-text" role="link" tabindex="0">
@@ -163,20 +163,20 @@
       </div>
       <ng-container *ngIf="eventData?.typeofEvent?.toLowerCase() !== 'live'">
         <div class="margin-top-m karma-points-div"
-          *ngIf="!(!isEnrolled && pastEvent)  || !(isEnrolled && pastEvent && enrolledEvent?.status < 2) && !(eventData?.resourceType === 'Samuhik Charcha')">
+          *ngIf="isMenuEnabled('karmaPoints') && !(!isEnrolled && pastEvent)  || !(isEnrolled && pastEvent && enrolledEvent?.status < 2) && !(eventData?.resourceType === 'Samuhik Charcha')">
           <ws-widget-karma-points [data]="kparray"
             [condition]="{event: eventData, isEnrolled: isEnrolled, enrolledEvent: enrolledEvent,
                   pastEvent: pastEvent, currentEvent: currentEvent, futureEvent: futureEvent, completedAfterExpiry: completedAfterExpiry }"></ws-widget-karma-points>
         </div>
       </ng-container>
       <!-- <ng-container *ngIf="!completedAfterExpiry"> -->
-      <div class="certificate-info" *ngIf="(isEnrolled && pastEvent && enrolledEvent?.status > 1 &&
+      <div class="certificate-info" *ngIf="isMenuEnabled('certificateInfo') && (isEnrolled && pastEvent && enrolledEvent?.status > 1 &&
                 enrolledEvent?.issuedCertificates?.length === 0) && !certificateDisabled && isCertificateRequired">
         <p class="">{{ 'eventDetailsRightCard.certificateInfo' | translate }}</p>
       </div>
       <!-- </ng-container> -->
 
-      <ng-container *ngIf="eventData?.typeofEvent?.toLowerCase() === 'live' && eventData?.meetingAgenda">
+      <ng-container *ngIf="isMenuEnabled('agenda') && eventData?.typeofEvent?.toLowerCase() === 'live' && eventData?.meetingAgenda">
         <div class="margin-top-m">
           <span class="mat-subheading-2 ws-mat-accent-text" role="link" tabindex="0">{{ 'eventDetailsRightCard.agenda'
             | translate }}</span>
@@ -188,7 +188,7 @@
         </div>
       </ng-container>
 
-      <div class="margin-top-m">
+      <div class="margin-top-m" *ngIf="isMenuEnabled('eventType')">
         <span class="mat-subheading-2 ws-mat-accent-text" role="link" tabindex="0">{{ 'eventDetailsRightCard.eventType'
           | translate }}</span>
         <div class="flex flex-wrap" role="link" tabindex="0">
@@ -197,7 +197,7 @@
           </span>
         </div>
       </div>
-      <div class="margin-top-m">
+      <div class="margin-top-m" *ngIf="isMenuEnabled('hostedBy')">
         <span class="mat-subheading-2 ws-mat-accent-text" role="link" tabindex="0">{{ 'eventDetailsRightCard.hostedBy' |
           translate }}</span>
         <div class="flex flex-wrap" role="link" tabindex="0">
@@ -207,7 +207,7 @@
         </div>
       </div>
 
-      <ng-container *ngIf="handleParseJsonData(eventData?.speakerDetails)?.length">
+      <ng-container *ngIf="isMenuEnabled('speakers') && handleParseJsonData(eventData?.speakerDetails)?.length">
         <div class="flex flex-col gap-3 margin-top-m">
           <span class="mat-subheading-2 ws-mat-accent-text margin-remove" role="link" tabindex="0">{{
             'eventDetailsRightCard.speakers' |

@@ -94,7 +94,7 @@
         <div class="flex flex-col gap-4">
           <div class="flex items-center justify-between gap-4">
             <div class="flex flex-row gap-2 ng-star-inserted">
-              <div class="flex flex-row tag-div rounded-2xl gap-1 items-center p-2">
+              <div class="flex flex-row tag-div rounded-2xl gap-1 items-center p-2" *ngIf="isTocEnabled('eventType')">
                 <ng-container *ngIf="eventData?.typeofEvent?.toLowerCase() !== 'live'">
                   <mat-icon class="ws-mat-orange-text mat-icon notranslate material-icons mat-icon-no-color" role="img"
                     aria-hidden="true">video_library</mat-icon>
@@ -109,7 +109,7 @@
                 class="ws-mat-primary-background"><mat-icon>play_circle_filled</mat-icon> {{ 'event.typoWebinar' |
                 translate }}</button>
             </div> -->
-              <div class="ml-2" *ngIf="enrollFlowItems?.includes(eventData?.resourceType) && currentEvent">
+              <div class="ml-2" *ngIf="isTocEnabled('liveTag') && enrollFlowItems?.includes(eventData?.resourceType) && currentEvent">
                 <button mat-raised-button type="button" class="ws-mat-red-background"><mat-icon>play_circle_filled</mat-icon> {{ 'event.live' |
                   translate }}
                 </button>
@@ -121,12 +121,12 @@
               {{eventData?.name}}</div>
 
           </div>
-          <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-2" *ngIf="isTocEnabled('hostedBy')">
 
             <div class="text-sm sm:text-base source-text font-semibold break-words ng-star-inserted" title="{{eventData?.owner}}">By
               {{eventData?.owner}}</div>
           </div>
-          <div class="text-xs leading-4 source-text ng-star-inserted">({{'apptocsinglepage.lastUpdatedOn' | translate}}
+          <div class="text-xs leading-4 source-text ng-star-inserted" *ngIf="isTocEnabled('lastUpdated')">({{'apptocsinglepage.lastUpdatedOn' | translate}}
             {{eventData?.lastStatusChangedOn |
             date: 'MMM d, y'}})</div>
         </div>
@@ -162,7 +162,7 @@
       </div>
     </div>
   </div>
-  <ng-container *ngIf="linkedCourseData">
+  <ng-container *ngIf="linkedCourseData && isTocEnabled('linkedCourse')">
     <div class="linked-course-container">
       <div class="details-container">
         <div class="flex items-center gap-4 p-4">
@@ -214,7 +214,7 @@
         <mat-tab label="{{'events.eventInfo' | translate}}">
           <ng-container>
             <!-- *ngIf="(content?.completionStatus === 2 || content?.certificateObj?.certId) && !fromMarketPlace" -->
-            <ng-container>
+            <ng-container *ngIf="isTocEnabled('certificate')">
               <!-- certificateDisabled: event types listed in the page config's disableCertificateEventTypes (e.g. Workshop) -->
               <div class="certificate-container" *ngIf="showCertificate && !skeletonLoader && (enrolledEvent?.status > 1 && pastEvent) && !certificateDisabled">
                 <div class="flex flex-row earned-certificate-container">
@@ -244,7 +244,7 @@
               </div>
             </ng-container>
             <ng-container
-              *ngIf="linkedCourseData && (!linkedCourseProgress || !linkedCourseProgress?.completionPercentage || linkedCourseProgress?.completionPercentage < 30) && totalUsersEnrolled < eventData?.maxEnrolments && !pastEvent && userAbleToEnroll">
+              *ngIf="isTocEnabled('linkedCourse') && linkedCourseData && (!linkedCourseProgress || !linkedCourseProgress?.completionPercentage || linkedCourseProgress?.completionPercentage < 30) && totalUsersEnrolled < eventData?.maxEnrolments && !pastEvent && userAbleToEnroll">
               <div class="complete-course-section">
                 <div class="flex items-center justify-between p-6">
                   <div class="flex items-center gap-4">
@@ -268,20 +268,20 @@
                 </div>
               </div>
             </ng-container>
-            <div class="flex flex-1 flex-column mb-2 mt-4">
+            <div class="flex flex-1 flex-column mb-2 mt-4" *ngIf="isTocEnabled('description')">
               <span class="f-medium mat-title">{{ 'event.eventDescription' | translate }} </span>
             </div>
-            <div class="flex flex-wrap">
+            <div class="flex flex-wrap" *ngIf="isTocEnabled('description')">
               <ng-container>
                 <div class="flex mb-5">
                   <p class="word-break">{{eventData?.description}}</p>
                 </div>
               </ng-container>
             </div>
-            <div class="flex flex-1 flex-column mb-2" *ngIf="eventData?.creatorDetails">
+            <div class="flex flex-1 flex-column mb-2" *ngIf="isTocEnabled('presenters') && eventData?.creatorDetails">
               <span class="f-medium mat-title margin-bottom-xs">{{ 'event.eventPresenters' | translate }}</span>
             </div>
-            <ng-container *ngIf="eventData?.[compentencyKey.vKey] && skeletonLoader">
+            <ng-container *ngIf="isTocEnabled('competencies') && eventData?.[compentencyKey.vKey] && skeletonLoader">
               <div class="flex flex-col gap-3">
                 <ws-widget-skeleton-loader [width]="'120px'" [height]="'16px'" [bindingClass]="'rounded'"></ws-widget-skeleton-loader>
                 <div class="flex flex-row gap-3">
@@ -295,7 +295,7 @@
                 </div>
               </div>
             </ng-container>
-            <ng-container *ngIf="!skeletonLoader">
+            <ng-container *ngIf="!skeletonLoader && isTocEnabled('competencies')">
               <ng-container *ngIf="!strip?.loaderWidgets?.length || !competenciesObject">
                 <div class="flex flex-col">
                   <ng-container [ngTemplateOutlet]="competencyLabel"></ng-container>
@@ -323,17 +323,17 @@
                 </div>
               </ng-container>
             </ng-container>
-            <div class="flex flex-wrap margn-bottom-l" *ngIf="eventData?.creatorDetails">
+            <div class="flex flex-wrap margn-bottom-l" *ngIf="isTocEnabled('presenters') && eventData?.creatorDetails">
               <ng-container>
                 <div class="flex mobile-width" *ngFor="let user of eventData?.creatorDetails">
                   <app-presenter-card [userData]="user" class="flex presenter_main_box margin-right-l no-right-marging"></app-presenter-card>
                 </div>
               </ng-container>
             </div>
-            <div class="flex flex-1 flex-column margin-top-l margin-bottom-s" *ngIf="eventData?.learningObjective">
+            <div class="flex flex-1 flex-column margin-top-l margin-bottom-s" *ngIf="isTocEnabled('agenda') && eventData?.learningObjective">
               <span class="f-medium mat-title">{{ 'event.eventAgenda' | translate }}</span>
             </div>
-            <div class="flex flex-wrap margin-bottom-xl" *ngIf="eventData?.learningObjective">
+            <div class="flex flex-wrap margin-bottom-xl" *ngIf="isTocEnabled('agenda') && eventData?.learningObjective">
               <ng-container>
                 <div class="flex mb-5">
                   <p class="word-break">{{eventData?.learningObjective}}</p>
@@ -342,7 +342,7 @@
             </div>
           </ng-container>
         </mat-tab>
-        <mat-tab label="{{'events.documents' | translate}}" *ngIf="eventData?.eventHandouts?.length">
+        <mat-tab label="{{'events.documents' | translate}}" *ngIf="isTocEnabled('documentsTab') && eventData?.eventHandouts?.length">
           <ng-container *ngFor="let handout of eventData?.eventHandouts">
             <div class="reference-card flex gap-4 justify-between">
               <div class="reference-inner-card">
@@ -367,7 +367,7 @@
             </div>
           </ng-container>
         </mat-tab>
-        <mat-tab label="{{'events.preReads' | translate}}" *ngIf="eventData?.preEventReads?.length">
+        <mat-tab label="{{'events.preReads' | translate}}" *ngIf="isTocEnabled('preReadsTab') && eventData?.preEventReads?.length">
           <ng-container *ngFor="let item of eventData?.preEventReads">
             <div class="reference-card flex gap-4 justify-between">
               <div class="reference-inner-card">
@@ -393,7 +393,7 @@
             </div>
           </ng-container>
         </mat-tab>
-        <mat-tab label="{{'events.summary' | translate}}" *ngIf="eventData?.postEventSummary?.length">
+        <mat-tab label="{{'events.summary' | translate}}" *ngIf="isTocEnabled('summaryTab') && eventData?.postEventSummary?.length">
           <div class="summary-continer">
             <ng-container *ngFor="let item of eventData?.postEventSummary">
               <div class="reference-card flex gap-4 justify-between">
@@ -471,7 +471,7 @@
 
 
     <!-- right menu -->
-    <div class="info-section right margin-top-xl margin-left-xl margin-bottom-xl">
+    <div class="info-section right margin-top-xl margin-left-xl margin-bottom-xl" *ngIf="isTocEnabled('rightMenu')">
       <app-right-menu-card [eventData]="eventData" [enrollFlowItems]="enrollFlowItems" [isenrollFlow]="isenrollFlow" [enrolledEvent]="enrolledEvent"
         [courseProgress]="linkedCourseProgress" *ngIf="eventData" (enrollEvent)="enrollEvent($event)"
         [userAbleToEnroll]="userAbleToEnroll" [certificateDisabled]="certificateDisabled"></app-right-menu-card>

@@ -11,6 +11,12 @@ import { MobileFiltersComponent } from '../events/mobile-filters/mobile-filters.
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { TranslateService } from '@ngx-translate/core'
 import { Subject, Subscription } from 'rxjs'
+import { isConfigEnabled } from '../../services/events-config.utils'
+import { IEventsFilterValue, IEventsViewAllConfig } from '../../services/events-config.model'
+
+/** Search facets this page lists as filters; each can be facet driven or listed by the form */
+const SEARCH_FACET_KEYS = ['sourceName', 'resourceType'] as const
+type TSearchFacetKey = typeof SEARCH_FACET_KEYS[number]
 
 @Component({
   selector: 'ws-app-view-all',
@@ -61,6 +67,11 @@ export class ViewAllComponent {
   selectedResourceType: string = 'All'
   /* True when the page opened with Event Types already selected via query params */
   prefilledResourceTypes = false
+  /**
+   * `viewAll` block of the role's events form: which parts of the page show and where the
+   * Event Type / Organisation filter values come from (search facets, or a list in the form)
+   */
+  viewAllConfig: IEventsViewAllConfig = {}
 
   constructor(private activateRoute: ActivatedRoute, private eventSvc: EventService,
     private datePipe: DatePipe, private bottomSheet: MatBottomSheet, private snackbar: MatSnackBar,
@@ -100,9 +111,16 @@ export class ViewAllComponent {
 
   ngOnInit() {
     this.pageConfigData = this.activateRoute.snapshot.data['pageData'] && this.activateRoute.snapshot.data['pageData'].data || {}
-    this.facetsData = _.get(this.pageConfigData, 'version2.filterFacetsData', {})
+    this.viewAllConfig = _.get(this.pageConfigData, 'viewAll') || {}
     this.orgId = _.get(this.configService, 'userProfile.userRootOrg.id', '')
     this.resourceTypeOrder = this.pageConfigData?.orderItems ? this.pageConfigData.orderItems : this.resourceTypeOrder
+    this.facetsData = this.buildFacetsData(_.get(this.pageConfigData, 'version2.filterFacetsData', {}))
+    if (!this.isFacetDriven('resourceType')) {
+      this.resourceTypeFacets = this.sortFacetsByOrder(this.configuredFilterValues('resourceType'), this.resourceTypeOrder)
+    }
+    if (!this.isFacetDriven('sourceName')) {
+      this.sourceNameFacets = this.configuredFilterValues('sourceName')
+    }
     this.searchControl.valueChanges.pipe(
       debounceTime(200),
       distinctUntilChanged()
@@ -165,6 +183,69 @@ export class ViewAllComponent {
     return types
   }
 
+  get showSearch(): boolean {
+    return isConfigEnabled(this.viewAllConfig, 'search')
+  }
+
+  get showSort(): boolean {
+    return isConfigEnabled(this.viewAllConfig, 'sort')
+  }
+
+  /** The filter panel (desktop) and the filter button (mobile) */
+  get showFilters(): boolean {
+    return isConfigEnabled(this.viewAllConfig, 'filters')
+  }
+
+  /**
+   * `viewAll.filters.<facetKey>`: a `version2.filterFacetsData` key (resourceType, eventStatus, eventDate,
+   * dateRange...) or `sourceName` (organisation). Missing = shown
+   */
+  filterEnabled(key: string): boolean {
+    return this.showFilters && isConfigEnabled(this.viewAllConfig, ['filters', key])
+  }
+
+  /**
+   * True (default): the filter lists the values the search returns as facets, with counts.
+   * False: it lists `viewAll.filters.<key>.values` from the form, and searching without a
+   * selection looks only in those values (e.g. volunteers see only Webinars)
+   */
+  isFacetDriven(key: TSearchFacetKey): boolean {
+    return _.get(this.viewAllConfig, ['filters', key, 'facetDriven']) !== false
+  }
+
+  /** `viewAll.filters.<key>.values`: names, or facet shaped objects ({ name, count?, enabled? }) */
+  configuredFilterValues(key: TSearchFacetKey): IEventsFilterValue[] {
+    const values = _.get(this.viewAllConfig, ['filters', key, 'values']) || []
+    return (Array.isArray(values) ? values : [])
+      .map((value: string | IEventsFilterValue) => (typeof value === 'string' ? { name: value } : value))
+      .filter((value: IEventsFilterValue) => !!value?.name && value.enabled !== false)
+  }
+
+  /** filterFacetsData of the form without the filters the role switches off */
+  private buildFacetsData(facetsData: any): any {
+    const result: any = {}
+    Object.keys(facetsData || {})
+      .filter(facetKey => this.filterEnabled(facetKey))
+      .forEach(facetKey => {
+        const fromForm = SEARCH_FACET_KEYS.includes(facetKey as TSearchFacetKey) && !this.isFacetDriven(facetKey as TSearchFacetKey)
+        // the mobile filter sheet lists the same values as the desktop panel
+        result[facetKey] = fromForm
+          ? { ...facetsData[facetKey], values: this.configuredFilterValues(facetKey as TSearchFacetKey) }
+          : facetsData[facetKey]
+      })
+    return result
+  }
+
+  /** Facets the search is asked for: only the enabled, facet driven filters */
+  private get requestFacets(): TSearchFacetKey[] {
+    return SEARCH_FACET_KEYS.filter(key => this.filterEnabled(key) && this.isFacetDriven(key))
+  }
+
+  /** Values a search without a selection is limited to: the form's list when the filter is not facet driven */
+  private defaultFilterValues(key: TSearchFacetKey): string[] {
+    return this.isFacetDriven(key) ? [] : this.configuredFilterValues(key).map(value => value.name)
+  }
+
   private loadFilterFacets() {
     const requestBody = this.generateRequestBody()
     /* Every option has to be counted, so drop the selections this pass exists to work around */
@@ -174,10 +255,14 @@ export class ViewAllComponent {
     requestBody.request.offset = 0
     this.eventSvc.getEventsList(requestBody).subscribe((resp: any) => {
       const facets = _.get(resp, 'result.facets', [])
-      this.sourceNameFacets = _.get(facets.find((f: any) => f.name === 'sourceName'), 'values', [])
-      const rawFacets = (_.get(facets.find((f: any) => f.name === 'resourceType'), 'values', []) as any[])
-        .filter((f: any) => f.name?.toLowerCase() !== 'samuhik charcha')
-      this.resourceTypeFacets = this.sortFacetsByOrder(rawFacets, this.resourceTypeOrder)
+      if (this.isFacetDriven('sourceName')) {
+        this.sourceNameFacets = _.get(facets.find((f: any) => f.name === 'sourceName'), 'values', [])
+      }
+      if (this.isFacetDriven('resourceType')) {
+        const rawFacets = (_.get(facets.find((f: any) => f.name === 'resourceType'), 'values', []) as any[])
+          .filter((f: any) => f.name?.toLowerCase() !== 'samuhik charcha')
+        this.resourceTypeFacets = this.sortFacetsByOrder(rawFacets, this.resourceTypeOrder)
+      }
       this.normalizeSelectedResourceTypes()
       /* Preselected types can sit past the collapsed cut-off — keep their checkboxes visible */
       this.showMoreResourceTypes = this.resourceTypeFacets.length > 2
@@ -214,7 +299,7 @@ export class ViewAllComponent {
           contentType: 'Event',
           category: 'Event',
         },
-        facets: ['sourceName', 'resourceType'],
+        facets: this.requestFacets,
         sort_by: this.sortOptions,
         limit: this.pageLimit || 9,
         offset: (this.pageLimit * this.currentPage) || 0,
@@ -322,8 +407,10 @@ export class ViewAllComponent {
           ...requestBody.request,
           filters: {
             ...requestBody.request.filters,
-            resourceType: this.selectedFilters.resourceType ? this.selectedFilters.resourceType : [],
-            ...(this.selectedSources.length ? { sourceName: this.selectedSources } : {}),
+            resourceType: this.selectedFilters.resourceType && this.selectedFilters.resourceType.length
+              ? this.selectedFilters.resourceType : this.defaultFilterValues('resourceType'),
+            ...(this.selectedSources.length ? { sourceName: this.selectedSources }
+              : (this.defaultFilterValues('sourceName').length ? { sourceName: this.defaultFilterValues('sourceName') } : {})),
             ...(startDate ? { 'startDate': { '>=': [startDate] } } : {}),
             ...(endDate ? { 'endDate': { '<=': [endDate] } } : {}),
             ...(startDateTimeInEpoch ? {
@@ -380,10 +467,10 @@ export class ViewAllComponent {
       const resourceTypeFacet = facets.find((f: any) => f.name === 'resourceType')
       if (this.currentPage <= 1) {
         if (!this.prefilledResourceTypes) {
-          if (!this.selectedSources.length) {
+          if (!this.selectedSources.length && this.isFacetDriven('sourceName')) {
             this.sourceNameFacets = _.get(sourceNameFacet, 'values', [])
           }
-          if (!this.selectedFilters?.resourceType?.length || !this.resourceTypeFacets.length) {
+          if (this.isFacetDriven('resourceType') && (!this.selectedFilters?.resourceType?.length || !this.resourceTypeFacets.length)) {
             const rawFacets = (_.get(resourceTypeFacet, 'values', []) as any[])
               .filter((f: any) => f.name?.toLowerCase() !== 'samuhik charcha')
             this.resourceTypeFacets = this.sortFacetsByOrder(rawFacets, this.resourceTypeOrder)

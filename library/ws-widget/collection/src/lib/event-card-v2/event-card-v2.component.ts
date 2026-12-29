@@ -1,6 +1,6 @@
 import { Component, EventEmitter, HostBinding, Input, OnInit, Output } from '@angular/core'
 import { NsWidgetResolver, WidgetBaseComponent } from '@sunbird-cb/resolver'
-import { ConfigurationsService, EventService, NsInstanceConfig, MultilingualTranslationsService } from '@sunbird-cb/utils-v2'
+import { ConfigurationsService, DomainConfService, EventService, NsInstanceConfig, MultilingualTranslationsService } from '@sunbird-cb/utils-v2'
 import { NsContent } from '../_services/widget-content.model'
 import { NsCardContent } from './event-card-v2.model'
 /* tslint:disable*/
@@ -35,8 +35,8 @@ export class EventCardV2Component extends WidgetBaseComponent
     private configSvc: ConfigurationsService,
     private langtranslations: MultilingualTranslationsService,
     private translate: TranslateService,
-    private router: Router
-
+    private router: Router,
+    private domainConfSvc: DomainConfService,
   ) {
     super()
     this.langtranslations.languageSelectedObservable.subscribe(() => {
@@ -61,6 +61,15 @@ export class EventCardV2Component extends WidgetBaseComponent
       this.defaultSLogo = instanceConfig.logos.defaultSourceLogo || ''
     }
     this.event = this.widgetData.content
+  }
+
+  /**
+   * Whether an element of the card shows: global config `components.eventCards.<key>`, like
+   * `components.cards` for content cards. Keys: thumbnail, duration, live, eventType, title,
+   * description, source, dateTime, certification. Missing = shown
+   */
+  isCardElementEnabled(key: string): boolean {
+    return this.domainConfSvc.isConfigEnabled('components.eventCards', key)
   }
 
   getTime(minutes: number): string {

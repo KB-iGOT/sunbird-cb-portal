@@ -11,6 +11,8 @@ import moment from 'moment'
 import * as fileSaver from 'file-saver'
 import { environment } from 'src/environments/environment'
 import { EventService, needsEnrollCount } from '../../services/events.service'
+import { EventsConfigService } from '../../services/events-config.service'
+import { isConfigEnabled, readEventPageConfig } from '../../services/events-config.utils'
 import { TranslateService } from '@ngx-translate/core'
 import { MultilingualTranslationsService, ConfigurationsService, WidgetContentService } from '@sunbird-cb/utils-v2'
 import { NsDiscussionV2 } from '@sunbird-cb/discussion-v2'
@@ -105,6 +107,7 @@ export class EventDetailComponent implements OnInit {
     private netCoreService: NetCoreService,
     private contentService: WidgetContentService,
     private router: Router,
+    private eventsConfigSvc: EventsConfigService,
   ) {
     if (localStorage.getItem('websiteLanguage')) {
       this.translate.setDefaultLang('en')
@@ -119,6 +122,15 @@ export class EventDetailComponent implements OnInit {
       }
     })
 
+  }
+
+  /**
+   * Whether a part of the page shows: `eventToc.<path>` of the page config. Missing means shown.
+   * Parts: eventType, liveTag, title, hostedBy, lastUpdated, linkedCourse, certificate, description,
+   * presenters, competencies, agenda, documentsTab, preReadsTab, summaryTab, rightMenu, enrollCount
+   */
+  isTocEnabled(path: string): boolean {
+    return isConfigEnabled((this.pageData ?? readEventPageConfig(this.route))?.eventToc, path)
   }
 
   /**
@@ -153,6 +165,7 @@ export class EventDetailComponent implements OnInit {
 
   ngOnInit() {
     this.skeletonLoader = true
+    this.pageData = readEventPageConfig(this.route)
     this.compentencyKey = this.configSvc.compentency[environment.compentencyVersionKey]
     this.route.params.subscribe(params => {
       this.eventId = params.eventId
@@ -164,7 +177,8 @@ export class EventDetailComponent implements OnInit {
     this.eventSvc.getEventData(this.eventId).pipe(
       switchMap((data: any) => {
         const tempEventData = data?.result?.event
-        if (tempEventData?.courseLinked) {
+        // the linked course and the user's progress in it only feed the linked course sections
+        if (tempEventData?.courseLinked && this.isTocEnabled('linkedCourse') && this.eventSvc.isApiEnabled('contentRead')) {
           return this.eventSvc.getContentData(tempEventData?.courseLinked).pipe(
             switchMap((contentRes: any) => {
               const reqBody = {
@@ -243,14 +257,13 @@ export class EventDetailComponent implements OnInit {
       if (eventDate < today && eventendDate < today) {
         this.pastEvent = true
       }
-      this.pageData = (this.route.parent && this.route.parent.snapshot.data.pageData.data) || {}
+      this.pageData = readEventPageConfig(this.route)
       this.enrollFlowItems = this.pageData.enrollFlowItems
       if (this.isenrollFlow) {
         this.getUserIsEnrolled()
       } else {
 
-        this.discussWidgetData = (this.route.parent && this.route.parent.snapshot.data.pageData.data.discussWidgetData) || []
-        this.pageData = (this.route.parent && this.route.parent.snapshot.data.pageData.data) || {}
+        this.discussWidgetData = this.pageData.discussWidgetData || []
         if (this.discussWidgetData) {
           if (this.eventData && this.eventData.identifier) {
             this.discussWidgetData.newCommentSection.commentTreeData.entityId = this.eventData.identifier
@@ -267,7 +280,7 @@ export class EventDetailComponent implements OnInit {
       }
       this.skeletonLoader = false
       // live Samuhik Charcha only (see needsEnrollCount)
-      if (needsEnrollCount(this.eventData)) {
+      if (needsEnrollCount(this.eventData) && this.isTocEnabled('enrollCount')) {
         this.getEnrolledUserCount()
       }
     })
@@ -322,7 +335,7 @@ export class EventDetailComponent implements OnInit {
     if (this.configSvc.userProfile) {
       userId = this.configSvc.userProfile.userId || ''
     }
-    this.discussWidgetData = (this.route.parent && this.route.parent.snapshot.data.pageData.data.discussWidgetData) || []
+    this.discussWidgetData = (this.pageData && this.pageData.discussWidgetData) || []
 
     if (this.discussWidgetData) {
       if (this.eventData && this.eventData.identifier) {
@@ -468,6 +481,9 @@ export class EventDetailComponent implements OnInit {
   // }
 
   handleOpenCertificateDialog() {
+    if (!this.eventSvc.isApiEnabled('certificateDownload')) {
+      return
+    }
     this.downloadCertificateBool = true
 
     if (!this.enrolledEvent?.contentId || !this.configSvc.userProfile?.userId) {
@@ -484,7 +500,11 @@ export class EventDetailComponent implements OnInit {
       },
     }
 
-    this.contentService.downloadCertV2(payload).subscribe(
+    // the role's form can point certificateDownload at another API (e.g. a role-specific certificate API)
+    const download$ = this.eventsConfigSvc.hasApiOverride('certificateDownload')
+      ? this.eventSvc.downloadCertificate(payload)
+      : this.contentService.downloadCertV2(payload)
+    download$.subscribe(
       (response) => {
         this.downloadCertificateBool = false
 
