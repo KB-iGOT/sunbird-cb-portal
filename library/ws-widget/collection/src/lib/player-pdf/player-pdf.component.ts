@@ -57,6 +57,8 @@ export class PlayerPdfComponent extends WidgetBaseComponent
   private activityStartedAt: Date | null = null
   private renderSubject = new Subject()
   private lastRenderTask: any | null = null
+  /** widgetData.fitToWidth: the first render has picked its zoom */
+  private fitToWidthDone = false
   // Subscriptions
   private contextMenuSubs: Subscription | null = null
   private renderSubscriptions: Subscription | null = null
@@ -356,6 +358,20 @@ export class PlayerPdfComponent extends WidgetBaseComponent
     }
     this.pdfContainer.nativeElement.innerHTML = ''
     const page = await this.pdfInstance.getPage(this.currentPage.value)
+    if (this.widgetData.fitToWidth && !this.fitToWidthDone) {
+      this.fitToWidthDone = true
+      // pdf.js draws the page at zoom x CSS_UNITS x its width in points; shrink (never grow) to the box
+      const container = this.pdfContainer.nativeElement.parentElement
+      const available = container ? container.clientWidth : 0
+      const pageWidth = page.getViewport({ scale: 1 }).width * this.CSS_UNITS
+      if (available > 0 && pageWidth > 0) {
+        const fit = Math.max(this.MIN_SCALE, Math.min(this.DEFAULT_SCALE, Math.floor((available / pageWidth) * 100) / 100))
+        if (fit !== this.zoom.value) {
+          this.zoom.setValue(fit) // re-renders at the fitted zoom
+          return false
+        }
+      }
+    }
     // if (this.zoom.pristine) {
     //   const viewportWithNoScale = page.getViewport({ scale: this.DEFAULT_SCALE })
     //   const zoom = this.containerSection.nativeElement.clientWidth / (viewportWithNoScale.width)

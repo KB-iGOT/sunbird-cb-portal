@@ -8,14 +8,26 @@ a.close_btn {
 
 .zoho-close-btn {
     position: absolute;
-    top: 18px;
-    right: 20px;
-    z-index: 1;
+    // Sit inside the form's dark banner (dialog padding + banner inset)
+    top: 44px;
+    right: 64px;
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    transition: background 0.2s;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
 
     mat-icon {
         color: #fff;
-        margin-top: 15px;
-        margin-right: 10px;
+        margin: 0;
     }
 }
 

@@ -26,6 +26,7 @@ export class ZohoSupportService {
   getZohoHtml(): Observable<SafeHtml> {
     if (!this.zohoHtml$) {
       this.zohoHtml$ = this.http.get(ZOHO_CODE_URL, { responseType: 'text' }).pipe(
+        // NOSONAR: first-party static asset (/assets/...), not user input; needs inline form markup
         map(res => this.sanitizer.bypassSecurityTrustHtml(res)),
         catchError((err: any) => {
           // drop the failed observable so the next caller can retry

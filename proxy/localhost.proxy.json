@@ -1,6 +1,16 @@
 {
+  "/rts": {
+    "target": "https://portal.dev.karmayogibharat.net/",
+    "secure": false,
+    "ws": true,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "headers": {
+      "Origin": "https://portal.dev.karmayogibharat.net"
+    }
+  },
   "/apis": {
-    "target": "https://portal.uat.karmayogibharat.net/",
+    "target": "https://portal.dev.karmayogibharat.net/",
     "secure": false,
     "logLevel": "debug",
     "changeOrigin": true,
@@ -8,11 +18,11 @@
       "/apis": "/apis"
     },
     "headers": {
-      "Cookie": "connect.sid=s%3AVbAvfJ9OAXI6W07YF8hEwvdh7yqO7NdY.%2FPkIVF%2FPA6mL7NnrKjkMEacO0XINyTd2dnPx471Qm7o"
+      "Cookie": "connect.sid=s%3As0rU_hul1foiEP5JQnZV63YtHH9M0aDE.RNyC8Hxa6TUOhwE4N%2BWbMuHQdYLfZ44bBcgmWtS7CIA"
     }
   },
   "/api": {
-    "target": "https://portal.uat.karmayogibharat.net/",
+    "target": "https://portal.dev.karmayogibharat.net/",
     "secure": false,
     "logLevel": "debug",
     "changeOrigin": true,
@@ -20,7 +30,7 @@
       "/api": "/api"
     },
     "headers": {
-      "Cookie": "connect.sid=s%3AVbAvfJ9OAXI6W07YF8hEwvdh7yqO7NdY.%2FPkIVF%2FPA6mL7NnrKjkMEacO0XINyTd2dnPx471Qm7o"
+      "Cookie": "connect.sid=s%3As0rU_hul1foiEP5JQnZV63YtHH9M0aDE.RNyC8Hxa6TUOhwE4N%2BWbMuHQdYLfZ44bBcgmWtS7CIA"
     }
   },
   "/content-api": {
@@ -69,13 +79,13 @@
     }
   },
   "/assets/public/content": {
-    "target": "https://portal.qa.karmayogibharat.net/",
+    "target": "https://portal.dev.karmayogibharat.net/",
     "secure": true,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/assets": {
-    "target": "http://127.0.0.1:8080",
+    "target": "http://127.0.0.1:8081",
     "secure": false,
     "logLevel": "debug",
     "changeOrigin": true

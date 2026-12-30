@@ -6,6 +6,8 @@ export interface IWidgetsPlayerPdfData {
   passThroughData?: any
   disableTelemetry?: boolean
   hideControls?: boolean
+  /** open at the zoom that fits the page to the player width (shrink only); off by default */
+  fitToWidth?: boolean
   readValuesQueryParamsKey?: {
     zoom: string;
     pageNumber: string;
@@ -24,6 +26,8 @@ export interface IPlayerPdf {
   passThroughData?: any
   disableTelemetry?: boolean
   hideControls?: boolean
+  /** open at the zoom that fits the page to the player width (shrink only); off by default */
+  fitToWidth?: boolean
   readValuesQueryParamsKey?: {
     zoom: string;
     pageNumber: string;

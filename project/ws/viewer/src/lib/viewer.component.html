@@ -120,7 +120,7 @@
         </div>
       </div>
 
-      <div class="viewer-player-container"
+      <div class="viewer-player-container" [class.viewer-player-container--scroll]="scrollPlayer"
         [ngClass]="contentMIMEType == 'application/vnd.sunbird.questionset' && compatibilityLevel < 7 ? 'sidenavContent':'standaloneSidenavContent'">
         <router-outlet (activate)="getContentData($event)"></router-outlet>
       </div>
@@ -301,7 +301,7 @@
         </div>
       </div>
 
-      <div class="viewer-player-container"
+      <div class="viewer-player-container" [class.viewer-player-container--scroll]="scrollPlayer"
         [ngClass]="contentMIMEType == 'application/vnd.sunbird.questionset' && compatibilityLevel < 7 ? 'sidenavContent':'standaloneSidenavContent'">
         <router-outlet (activate)="getContentData($event)"></router-outlet>
       </div>

@@ -9,14 +9,6 @@ import { DomainConfService } from '@sunbird-cb/utils-v2'
 
 const EXT_TOC_PATH = '/app/toc/ext'
 
-/**
- * Providers whose pages send `X-Frame-Options: SAMEORIGIN` / `frame-ancestors 'self'`,
- * so browsers refuse to render them inside our iframe ("<host> refused to connect").
- * These are opened in a new tab automatically and the user is taken back to the
- * previous page. Subdomains are matched too.
- */
-export const NON_FRAMEABLE_HOSTS = ['coursera.org']
-
 @Component({
   selector: 'ws-app-ext-course-view',
   imports: [
@@ -60,7 +52,7 @@ export class ExtCourseViewComponent implements OnInit {
         const result = data?.['pageData']?.result
         // Prefer the LTI launch URL; some partners return a plain `redirectUrl` instead.
         this.ltiLaunchUrl = result?.ltiLaunchUrl || toIframeUrl(result?.redirectUrl)
-        this.openInNewTab = !!this.ltiLaunchUrl && !canBeFramed(this.ltiLaunchUrl)
+        this.openInNewTab = !!this.ltiLaunchUrl
         this.popupBlocked = false
         if (this.openInNewTab) {
           this.openCourse()
@@ -104,17 +96,6 @@ export class ExtCourseViewComponent implements OnInit {
       }
     })
   }
-}
-
-/** False when the URL's host is in NON_FRAMEABLE_HOSTS (or a subdomain of one). */
-export function canBeFramed(url: string): boolean {
-  let host: string
-  try {
-    host = new URL(url).hostname.toLowerCase()
-  } catch {
-    return true
-  }
-  return !NON_FRAMEABLE_HOSTS.some(h => host === h || host.endsWith(`.${h}`))
 }
 
 /**

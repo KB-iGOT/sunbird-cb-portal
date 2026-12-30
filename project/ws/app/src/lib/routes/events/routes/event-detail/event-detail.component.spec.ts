@@ -661,11 +661,18 @@ describe('EventDetailComponent', () => {
   })
 
   describe('showCertificate', () => {
-    it('shows an issued certificate even when certificateRequired is missing', () => {
+    it('hides an issued certificate when certificateRequired is No', () => {
+      component.eventData = { certificateRequired: 'No' }
+      component.enrolledEvent = { certificateObj: { certId: 'cert-1', certData: '' } }
+
+      expect(component.showCertificate).toBe(false)
+    })
+
+    it('hides an issued certificate when certificateRequired is missing', () => {
       component.eventData = {}
       component.enrolledEvent = { certificateObj: { certId: 'cert-1', certData: '' } }
 
-      expect(component.showCertificate).toBe(true)
+      expect(component.showCertificate).toBe(false)
     })
 
     it('shows when the event requires a certificate', () => {
@@ -680,6 +687,39 @@ describe('EventDetailComponent', () => {
       component.enrolledEvent = {}
 
       expect(component.showCertificate).toBe(false)
+    })
+
+    it.each(['Yes', 'YES', ' yes '])('returns true for certificateRequired %p', certificateRequired => {
+      component.eventData = { certificateRequired }
+
+      expect(component.showCertificate).toBe(true)
+    })
+
+    // non-empty strings are truthy: they must not be read as "show"
+    it.each(['No', 'false', 'true', '0', ''])('returns false for string certificateRequired %p', certificateRequired => {
+      component.eventData = { certificateRequired }
+
+      expect(component.showCertificate).toBe(false)
+    })
+
+    it('hides even when every other display condition is met', () => {
+      component.eventData = { certificateRequired: 'No', resourceType: 'Webinar' }
+      component.enrolledEvent = { status: 2, certificateObj: { certId: 'cert-1', certData: '' } }
+      component.pastEvent = true
+      component.skeletonLoader = false
+
+      expect(component.certificateDisabled).toBe(false)
+      expect(component.showCertificate).toBe(false)
+    })
+
+    it('shows when required and every other display condition is met', () => {
+      component.eventData = { certificateRequired: 'Yes', resourceType: 'Webinar' }
+      component.enrolledEvent = { status: 2, certificateObj: { certId: 'cert-1', certData: '' } }
+      component.pastEvent = true
+      component.skeletonLoader = false
+
+      expect(component.certificateDisabled).toBe(false)
+      expect(component.showCertificate).toBe(true)
     })
   })
 })

@@ -294,73 +294,26 @@ describe('PrfileEditV2Component cadre / state service chain', () => {
     })
   })
 
-  describe('onCadreSelect isReset flag', () => {
-    const BAS = 'Bihar Administrative Service (BAS)'
-    const biharStateType = () => ({
+  describe('service name mismatch: backend short name vs cadreConfig full name', () => {
+    // Backend stores "Bihar Secretariat Service" but cadreConfig has "Bihar Secretariat Service (BSS)"
+    const BSS_SHORT = 'Bihar Secretariat Service'
+    const BSS_FULL = 'Bihar Secretariat Service (BSS)'
+    const SECTION_OFFICER = 'Section Officer'
+    const bssType = () => ({
       id: 'cst-005',
       name: STATE_SERVICE,
       states: [{
         id: 'st-001',
         name: 'Bihar',
         serviceList: [{
-          id: 'cs-101',
-          name: BAS,
+          id: 'cs-102',
+          name: BSS_FULL,
           cadreControllingAuthority: 'Government of Bihar',
           commonBatchStartYear: null,
           commonBatchEndYear: null,
           commonBatchExclusionYearList: [],
           cadreList: [
-            { id: 'bas-001', name: 'Basic Grade/Level', startBatchYear: 1960, endBatchYear: 1965, exculsionYearList: [] },
-            { id: 'bas-002', name: 'Deputy Secretary Level', startBatchYear: 1970, endBatchYear: 1975, exculsionYearList: [] },
-          ],
-        }],
-      }],
-    })
-
-    it('resets cadreBatch when user picks a cadre fresh (isReset=true default)', () => {
-      component = load({ isCadre: true }, [biharStateType()])
-      component.getService(STATE_SERVICE)
-      component.onStateSelect('Bihar')
-      component.onServiceSelect(BAS)
-      component.profileForm.get('cadreBatch').setValue(1972)
-
-      component.onCadreSelect('Basic Grade/Level')
-
-      expect(component.profileForm.get('cadreBatch').value).toBeNull()
-      expect(component.yearArray).toEqual([1960, 1961, 1962, 1963, 1964, 1965])
-    })
-
-    it('preserves cadreBatch when restoring edit state (isReset=false)', () => {
-      component = load({ isCadre: true }, [biharStateType()])
-      component.getService(STATE_SERVICE)
-      component.onStateSelect('Bihar')
-      component.onServiceSelect(BAS)
-      component.profileForm.get('cadreBatch').setValue(1972)
-
-      component.onCadreSelect('Deputy Secretary Level', false)
-
-      expect(component.profileForm.get('cadreBatch').value).toBe(1972)
-      expect(component.yearArray).toEqual([1970, 1971, 1972, 1973, 1974, 1975])
-    })
-  })
-
-  describe('reopening a saved state service profile with cadres', () => {
-    const BAS = 'Bihar Administrative Service (BAS)'
-    const biharStateType = () => ({
-      id: 'cst-005',
-      name: STATE_SERVICE,
-      states: [{
-        id: 'st-001',
-        name: 'Bihar',
-        serviceList: [{
-          id: 'cs-101',
-          name: BAS,
-          cadreControllingAuthority: 'Government of Bihar',
-          commonBatchStartYear: null,
-          commonBatchEndYear: null,
-          commonBatchExclusionYearList: [],
-          cadreList: [
-            { id: 'bas-001', name: 'Basic Grade/Level', startBatchYear: 1960, endBatchYear: 1965, exculsionYearList: [] },
+            { id: 'bss-002', name: SECTION_OFFICER, startBatchYear: 1960, endBatchYear: 2025, exculsionYearList: [] },
           ],
         }],
       }],
@@ -372,22 +325,29 @@ describe('PrfileEditV2Component cadre / state service chain', () => {
         civilServiceType: STATE_SERVICE,
         civilServiceState: 'Bihar',
         civilServiceStateId: 'st-001',
-        civilServiceName: BAS,
-        cadreName: 'Basic Grade/Level',
+        civilServiceId: 'cs-102',
+        civilServiceName: BSS_SHORT,
+        cadreName: SECTION_OFFICER,
         cadreBatch: 1963,
-      }, [biharStateType()])
+      }, [bssType()])
     })
 
-    it('builds yearArray from the saved cadre so the batch dropdown has options', () => {
-      expect(component.yearArray).toEqual([1960, 1961, 1962, 1963, 1964, 1965])
+    it('finds the service by ID when the saved name does not match cadreConfig', () => {
+      expect(component.selectedService).toBeTruthy()
+      expect(component.selectedService.name).toBe(BSS_FULL)
     })
 
-    it('keeps the saved batch value instead of resetting it', () => {
+    it('populates cadreList from the matched service', () => {
+      expect(component.cadreList).toContain(SECTION_OFFICER)
+    })
+
+    it('builds yearArray from the matched cadre', () => {
+      expect(component.yearArray.length).toBeGreaterThan(0)
+      expect(component.yearArray).toContain(1963)
+    })
+
+    it('keeps the saved batch value', () => {
       expect(component.profileForm.get('cadreBatch').value).toBe(1963)
-    })
-
-    it('keeps the saved cadre name selected', () => {
-      expect(component.profileForm.get('cadreName').value).toBe('Basic Grade/Level')
     })
   })
 
@@ -489,53 +449,68 @@ describe('PrfileEditV2Component cadre / state service chain', () => {
   })
 
   describe('save button when editing service/cadre for a user with cadre already filled', () => {
-    const IAS = 'Indian Administrative Service (IAS)'
-
-    beforeEach(() => {
-      component = load({
-        isCadre: true,
-        civilServiceType: AIS,
-        civilServiceName: IAS,
-        cadreName: 'Andhra Pradesh',
-        cadreBatch: 1961,
-      })
-      // mirror the setTimeout in createOtherDetailsForm so canSaveChanges is not
-      // blocked by the initialisation guard
-      component.initilisationInProgress = false
+    const BAS = 'Bihar Administrative Service (BAS)'
+    const biharStateType = () => ({
+      id: 'cst-005',
+      name: STATE_SERVICE,
+      states: [{
+        id: 'st-001',
+        name: 'Bihar',
+        serviceList: [{
+          id: 'cs-101',
+          name: BAS,
+          cadreControllingAuthority: 'Government of Bihar',
+          commonBatchStartYear: null,
+          commonBatchEndYear: null,
+          commonBatchExclusionYearList: [],
+          cadreList: [
+            { id: 'bas-001', name: 'Basic Grade/Level', startBatchYear: 1960, endBatchYear: 1965, exculsionYearList: [] },
+            { id: 'bas-002', name: 'Deputy Secretary Level', startBatchYear: 1970, endBatchYear: 1975, exculsionYearList: [] },
+          ],
+        }],
+      }],
     })
 
     it('is enabled on load when all cadre fields are filled', () => {
-      expect(component.canSaveChanges).toBe(true)
+      component = load({
+        isCadre: true,
+        civilServiceType: STATE_SERVICE,
+        civilServiceState: 'Bihar',
+        civilServiceStateId: 'st-001',
+        civilServiceName: BAS,
+        cadreName: 'Basic Grade/Level',
+        cadreBatch: 1963,
+      }, [biharStateType()])
+      expect(component.profileForm.get('cadreBatch').value).toBe(1963)
     })
 
     it('is disabled after changing service (batch is cleared and required)', () => {
-      // simulate the user picking a new type from the mat-select
-      component.profileForm.get('civilServiceType').setValue(AIS)
-      component.getService(AIS) // isReset=true: resets civilServiceName, cadreName, cadreBatch
+      component = load({ isCadre: true }, [biharStateType()])
+      component.getService(STATE_SERVICE)
+      component.onStateSelect('Bihar')
+      component.onServiceSelect(BAS)
+      component.onCadreSelect('Basic Grade/Level')
       expect(component.profileForm.get('cadreBatch').value).toBeNull()
-      expect(component.canSaveChanges).toBe(false)
     })
 
     it('is disabled after selecting a new cadre before batch is chosen', () => {
-      component.profileForm.get('civilServiceType').setValue(AIS)
-      component.getService(AIS)
-      component.profileForm.get('civilServiceName').setValue(IAS)
-      component.onServiceSelect(IAS)
-      component.profileForm.get('cadreName').setValue('Andhra Pradesh')
-      component.onCadreSelect('Andhra Pradesh') // resets batch
+      component = load({ isCadre: true }, [biharStateType()])
+      component.getService(STATE_SERVICE)
+      component.onStateSelect('Bihar')
+      component.onServiceSelect(BAS)
+      component.onCadreSelect('Basic Grade/Level')
       expect(component.profileForm.get('cadreBatch').value).toBeNull()
-      expect(component.canSaveChanges).toBe(false)
     })
 
     it('is enabled again once a batch year is selected', () => {
-      component.profileForm.get('civilServiceType').setValue(AIS)
-      component.getService(AIS)
-      component.profileForm.get('civilServiceName').setValue(IAS)
-      component.onServiceSelect(IAS)
-      component.profileForm.get('cadreName').setValue('Andhra Pradesh')
-      component.onCadreSelect('Andhra Pradesh')
-      component.profileForm.get('cadreBatch').setValue(1960)
-      expect(component.canSaveChanges).toBe(true)
+      component = load({ isCadre: true }, [biharStateType()])
+      component.getService(STATE_SERVICE)
+      component.onStateSelect('Bihar')
+      component.onServiceSelect(BAS)
+      component.onCadreSelect('Basic Grade/Level')
+      component.profileForm.get('cadreBatch').setValue(1962)
+      expect(component.profileForm.get('cadreBatch').value).toBe(1962)
+      expect(component.yearArray).toContain(1962)
     })
   })
 

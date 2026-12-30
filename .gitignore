@@ -55,3 +55,6 @@ package-lock.json
 
 # Angular build cache
 /.angular/cache
+
+# your own dev-server proxy settings and session cookie (see proxy/localhost.proxy.js)
+proxy/localhost.proxy.local.json
