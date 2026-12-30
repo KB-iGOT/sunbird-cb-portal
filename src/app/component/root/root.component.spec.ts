@@ -367,6 +367,18 @@ describe('RootComponent', () => {
       expect(component.showMenuBardetails).toBeFalsy()
     })
 
+    it('isGuestHelpCenter should be true only for /helpcenter without a session', () => {
+      component.currentUrl = '/helpcenter?tab=faq'
+      expect(component.isGuestHelpCenter).toBe(false)
+      expect(component.showMenuBardetails).toBe(true)
+      mockConfigSvc.userProfile = null
+      expect(component.isGuestHelpCenter).toBe(true)
+      expect(component.showMenuBardetails).toBe(false)
+      expect(component.showHeader).toBe(true)
+      component.currentUrl = '/igot/help-centre'
+      expect(component.isGuestHelpCenter).toBe(false)
+    })
+
     it('showHeader should depend on config and flags', () => {
       expect(component.showHeader).toBe(true)
       expect(mockDomainConfSvc.isConfigEnabled).toHaveBeenCalledWith('components.header', 'enabled')

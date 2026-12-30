@@ -86,7 +86,7 @@
           [ngClass]="(isDesktopView$ | async) && showMenuBardetails ? (sidebarPushesContent() ? 'navBarOpenContent' : 'navBarCloseContent') : ''"
           class="block header-postion w-full" [class.tab-header-width]="isTabView$ | async"
           [leftNavBarOpen]="sidebarPushesContent()" [headerFooterConfigData]="headerFooterConfigData"
-          [showHubs]="showHubs" [config]="configSvc" [isHomePage]="isHomePage()">
+          [showHubs]="showHubs" [config]="configSvc" [isHomePage]="isHomePage()" [logoOnly]="isGuestHelpCenter">
         </ws-header-v2>
         }
       </div>
@@ -98,7 +98,7 @@
         'navBarCloseContent': !hasHomeLayout() && (isDesktopView$ | async) && showMenuBardetails,
         'w-full': (isTabView$ | async) === true,
         'mobileTopVisableHeightAdjust': mobileTopHeaderVisibilityStatus &&
-          (!configSvc.userRoles?.has('volunteer') || (independenceDayBanner?.isEnabled && isHomePage())) && !viewerPage,
+          (!configSvc.userRoles?.has('volunteer') || (independenceDayBanner?.isEnabled && isHomePage())) && !viewerPage && !isGuestHelpCenter,
       'height-on-bottom custom-scroll':
         (isXSmall$ | async) === true &&  true && isShowNavbar,
         'height-adjust-setup' : isSetupPage,
@@ -139,17 +139,17 @@
 
       <!-- <ws-app-footer class="app-footer" [ngClass]="{ 'padding-bottom: 56px': !isSetupPage}" *ngIf="showNavbar"></ws-app-footer> -->
       <!--  && domainConfSvc.isConfigEnabled('featureFlags', 'chatbot') -->
-      <ws-app-chatbot *ngIf="!hideHeaderAndFooter && configSvc.iGOTAIConfig?.enabled"
+      <ws-app-chatbot *ngIf="!hideHeaderAndFooter && !isGuestHelpCenter && configSvc.iGOTAIConfig?.enabled"
         [rootOrgId]="configSvc?.unMappedUser?.rootOrgId"></ws-app-chatbot>
       <sb-uic-jago-chatbot *ngIf="showJagoChatbot"></sb-uic-jago-chatbot>
       <ws-app-footer class="app-footer"
-        *ngIf="showNavbar && showFooter && headerFooterConfigData && !hideHeaderAndFooter" [isHomePage]="isHomePage()"
+        *ngIf="showNavbar && showFooter && headerFooterConfigData && !hideHeaderAndFooter && !isGuestHelpCenter" [isHomePage]="isHomePage()"
         [hideFooterSection]="hideFooterSection" [headerFooterConfigData]="headerFooterConfigData">
       </ws-app-footer>
       <!-- Fixed the navbar vanishing Issue in Mweb screen. -->
       <!-- *ngIf="navBarRequired && (isXSmall$ | async) === true && !hideHeaderAndFooter" [mode]="'bottom'"> -->
       <ws-app-nav-bar-v2 class="bottom-nav-bar" [hidden]="!isShowNavbar || !showBottomNav"
-        (viewAchivements)="viewMyActivities()" *ngIf="navBarRequired && !hideHeaderAndFooter" [mode]="'bottom'">
+        (viewAchivements)="viewMyActivities()" *ngIf="navBarRequired && !hideHeaderAndFooter && !isGuestHelpCenter" [mode]="'bottom'">
       </ws-app-nav-bar-v2>
       <ng-container #previewContainer></ng-container>
       <input #appUpdateTitle type="hidden" i18n-value value="App Update" />
