@@ -199,6 +199,11 @@
 // the max-width:768px block below for the search), which left 600px-767.98px with neither.
 .header-logo {
   display: none;
+
+  // nothing else is in the header, so the logo stays on phones too
+  &.header-logo-only {
+    display: flex;
+  }
 }
 
 @media (min-width: 600px) {
