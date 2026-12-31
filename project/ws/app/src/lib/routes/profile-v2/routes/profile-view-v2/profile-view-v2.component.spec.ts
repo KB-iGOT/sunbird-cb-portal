@@ -1572,6 +1572,45 @@ describe('ProfileViewV2Component - extended coverage', () => {
       expect(addSpy).not.toHaveBeenCalled();
     });
 
+    it('uses editProfile config for Profile and keeps primary details config inside profileDetails', () => {
+      dialog.open.mockReturnValue(closed(null));
+      c.profileConfig = { ...c.profileConfig, editProfile: { editObjectKey: 'ep' } };
+      c.profileEditConfigs = { ...c.profileEditConfigs, ep: { e: 1 } };
+      c.profileImageUrl = 'img.png';
+      c.primaryDetails = { firstname: 'John' };
+      c.locationDetails = { state: 'S', district: 'D' };
+      c.openProfileEditDialog('Profile');
+      const data = dialog.open.mock.calls[0][1].data;
+      expect(data.header).toBe('Profile');
+      expect(data.editConfig).toEqual({ e: 1 });
+      expect(data.apiConfig).toEqual({ k: 'v' });
+      expect(data.primaryDetailsEditConfig).toBeUndefined();
+      expect(data.profileDetails).toEqual({
+        profileImage: 'img.png',
+        firstname: 'John',
+        state: 'S',
+        district: 'D',
+        editConfig: { p: 1 },
+      });
+    });
+
+    it('sets Profile editConfig to null when editProfile is not configured', () => {
+      dialog.open.mockReturnValue(closed(null));
+      c.openProfileEditDialog('Profile');
+      const data = dialog.open.mock.calls[0][1].data;
+      expect(data.editConfig).toBeNull();
+      expect(data.profileDetails.editConfig).toEqual({ p: 1 });
+    });
+
+    it('passes primary details config as editConfig for Primary Details', () => {
+      c.primaryDetails = { firstname: 'John' };
+      c.openProfileEditDialog('Primary Details');
+      const data = dialog.open.mock.calls[0][1].data;
+      expect(data.editConfig).toEqual({ p: 1 });
+      expect(data.profileDetails).toBe(c.primaryDetails);
+      expect(data.primaryDetailsEditConfig).toBeUndefined();
+    });
+
     it('covers Primary Details, mandatorySection and Other Details headers', () => {
       c.openProfileEditDialog('Primary Details');
       expect(dialog.open.mock.calls[0][1].data.groupsList).toBe(c.groupsList);

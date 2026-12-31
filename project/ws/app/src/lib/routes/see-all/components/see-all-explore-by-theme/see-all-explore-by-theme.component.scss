@@ -4,15 +4,27 @@
   }
 }
 
-::ng-deep .main-content-on-menubar-close {
+// White page ground whatever the side-menu state (closed, open, or hidden -> w-full)
+::ng-deep .root-container,
+::ng-deep .main-content-on-menubar-close,
+::ng-deep .main-content-on-menubar-open {
   background-color: #fff !important;
+}
+
+:host {
+  display: block;
+  background-color: #fff;
 }
 
 .explore-theme-container {
   padding: 24px 0;
 
+  // Gap between the search row and the cards: owned by the row, so it stays when the dropdown is hidden
   .explore-theme-filters {
+    margin-bottom: 24px;
+
     @media (max-width: 768px) {
+      margin-bottom: 16px;
       gap: 0px;
       flex-direction: column;
       align-items: stretch;
@@ -54,7 +66,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    margin-bottom: 24px;
 
     .theme-select-field {
       width: 280px;

@@ -30,22 +30,24 @@
         </button>
       }
     </mat-form-field>
-    <div class="explore-theme-controls mat-full-radius-select">
-      <mat-form-field appearance="outline" class="theme-select-field">
-        <!-- <mat-label>Select Theme</mat-label> -->
-        <mat-select
-          [ngModel]="themeSelected()"
-          name="themeSelect"
-          (ngModelChange)="onThemeChange($event)"
-        >
-          @for (theme of themeOptions(); track theme.label) {
-            <mat-option [value]="theme.label">
-              <span>{{ theme.label }}</span>
-            </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </div>
+    @if (!isStripMode()) {
+      <div class="explore-theme-controls mat-full-radius-select">
+        <mat-form-field appearance="outline" class="theme-select-field">
+          <!-- <mat-label>Select Theme</mat-label> -->
+          <mat-select
+            [ngModel]="themeSelected()"
+            name="themeSelect"
+            (ngModelChange)="onThemeChange($event)"
+          >
+            @for (theme of themeOptions(); track theme.label) {
+              <mat-option [value]="theme.label">
+                <span>{{ theme.label }}</span>
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
   </div>
 
   @if (loader()) {

@@ -129,11 +129,6 @@ ul.tag_list li span.tag {
                 }
             }
 
-            mat-form-field .mat-form-field-wrapper .mat-form-field-flex .mat-form-field-infix {
-                border-top-width: 8px !important;
-                padding: 12px 10px 12px 12px;
-
-            }
         }
     }
 
@@ -164,8 +159,54 @@ ul.tag_list li span.tag {
     }
 }
 
+// ---------- spacing ----------
+.provider_title {
+    margin: 0 0 16px;
+}
+
+.top_search_box {
+    margin-bottom: 24px;
+
+    form {
+        gap: 16px;
+        align-items: center;
+    }
+}
+
+.all_cbp_title {
+    margin: 0 0 4px;
+}
+
+.all_cbp_count {
+    margin: 0 0 16px;
+}
+
+// white search box + sort dropdown (page background stays as is)
+:host ::ng-deep .top_search_box {
+    .mat-mdc-text-field-wrapper {
+        background-color: #fff !important;
+        border-radius: 4px;
+    }
+
+    // drop the empty hint/error row MDC reserves under each field
+    .mat-mdc-form-field-subscript-wrapper {
+        display: none;
+    }
+
+    // same height for search + sort
+    .mat-mdc-form-field-infix {
+        min-height: 48px;
+        padding-top: 12px !important;
+        padding-bottom: 12px !important;
+    }
+
+    .mat-mdc-form-field-icon-prefix {
+        padding: 0 4px 0 12px;
+    }
+}
+
 a.load_more_link {
-    margin: 35px auto 0 auto;
+    margin: 24px auto 0 auto;
     text-align: center;
     display: block;
 }

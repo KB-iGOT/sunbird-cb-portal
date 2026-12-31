@@ -9,14 +9,13 @@ import { ZohoSupportService } from '../../services/zoho-support.service'
 import { CommonDataService } from '../../services/common-data.service'
 import { MatDialog } from '@angular/material/dialog'
 @Component({
-    selector: 'ws-app-chatbot',
-    templateUrl: './app-chatbot.component.html',
-    styleUrls: ['./app-chatbot.component.scss'],
-    standalone: false
+  selector: 'ws-app-chatbot',
+  templateUrl: './app-chatbot.component.html',
+  styleUrls: ['./app-chatbot.component.scss'],
+  standalone: false,
 })
 export class AppChatbotComponent implements OnInit, AfterViewChecked, OnChanges {
   @Input() rootOrgId: any
-  @Input() iGOTAIConfigLoaded: any
   showIcon = true
   categories: any[] = []
   language: any[] = []
@@ -63,7 +62,7 @@ export class AppChatbotComponent implements OnInit, AfterViewChecked, OnChanges 
   isHubEnable!: boolean
   chatIconOutside = false
   chatId = ''
-  enableSupportAI = true
+  enableSupportAI = false
   enableInformationTab = false
   enableIssuesTab = false
   zohoHtml: any
@@ -88,104 +87,18 @@ export class AppChatbotComponent implements OnInit, AfterViewChecked, OnChanges 
     this.router.events.subscribe((event: any) => {
       if (event instanceof NavigationEnd) {
         //certificate link check
-        this.isHubEnable = (event.url.includes('/certs') || event.url.includes('/public/certs')) ? false : true
+        this.isHubEnable = !(event.url.includes('/certs') || event.url.includes('/public/certs'))
       }
     })
-    this.userInfo = this.configSvc && this.configSvc.userProfile
-
-
-
-    if (this.rootOrgId && this.iGOTAIConfigLoaded) {
-      if (this.userInfo?.professionalDetails && this.userInfo?.professionalDetails?.length) {
-        this.userDesignation = this.userInfo?.professionalDetails[0]['designation']?.trim()
-      }
-      // console.log('this.configSvc.iGOTAIConfig--', this.configSvc.iGOTAIConfig)
-      this.currentFilter = 'information'
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.issuesTab && this.configSvc.iGOTAIConfig?.issuesTab?.all) {
-        this.enableIssuesTab = true
-        this.currentFilter = 'issue'
-      } else if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.issuesTab && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg?.length
-        && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg?.includes(this.rootOrgId)
-      ) {
-        this.enableIssuesTab = true
-        this.currentFilter = 'issue'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.informationTab && this.configSvc.iGOTAIConfig?.informationTab?.all) {
-        this.enableInformationTab = true
-        this.currentFilter = 'information'
-      } else if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.informationTab && this.configSvc.iGOTAIConfig?.informationTab?.forOrg && this.configSvc.iGOTAIConfig?.informationTab?.forOrg?.length
-        && this.configSvc.iGOTAIConfig?.informationTab?.forOrg?.includes(this.rootOrgId)
-      ) {
-        this.enableInformationTab = true
-        this.currentFilter = 'information'
-      }
-
-
-
-
-
-
-
-
-
-      if (this.fromTopNavHelp && this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.supportAI && this.configSvc.iGOTAIConfig?.supportAI?.all) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      } else if (this.fromTopNavHelp && this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.supportAI)) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.supportAI && this.configSvc.iGOTAIConfig?.supportAI?.all) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      } else if (this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.supportAI)) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.iGOTAI && this.configSvc.iGOTAIConfig?.iGOTAI?.all) {
-        if (this.configSvc.iGOTAIConfig?.iGOTAI?.allDesignation) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-        else if (this.configSvc.iGOTAIConfig?.iGOTAI?.forDesignation?.includes(this.userDesignation)) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-
-      } else if (this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.iGOTAI)) {
-        if (this.configSvc.iGOTAIConfig?.iGOTAI?.allDesignation) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-        else if (this.configSvc.iGOTAIConfig?.iGOTAI?.forDesignation?.includes(this.userDesignation)) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-      }
-
-
-      if (this.enableSupportAI || this.enableIGOTAIFlag) {
-        this.faqChatBotDisable = true
-      } else {
-        this.faqChatBotDisable = false
-      }
-      this.getFooterClass()
+    this.userInfo = this.configSvc?.userProfile
+    if (this.rootOrgId) {
+      this.applyIGOTAIConfig()
     }
 
     this.chatbotService.openSupportAIChatbot.subscribe((data) => {
       if (data) {
         this.fromTopNavHelp = true
-        if (this.fromTopNavHelp && this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.supportAI && this.configSvc.iGOTAIConfig?.supportAI?.all) {
-          this.enableSupportAI = true
-          this.currentFilter = 'support-ai'
-        } else if (this.fromTopNavHelp && this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.supportAI)) {
-          this.enableSupportAI = true
-          this.currentFilter = 'support-ai'
-        }
+        this.enableSupportAIIfConfigured()
         this.iconClick('start')
       } else {
         this.fromTopNavHelp = false
@@ -194,8 +107,7 @@ export class AppChatbotComponent implements OnInit, AfterViewChecked, OnChanges 
 
     this.checkForApiCalls()
     this.enableScroll()
-    // tslint:disable-next-line: max-line-length
-    this.userIcon = this.userInfo && this.userInfo.profileImage ? this.userInfo.profileImage : '/assets/icons/chatbot-default-user.svg'
+    this.userIcon = this.userInfo?.profileImage || '/assets/icons/chatbot-default-user.svg'
     const email = environment.supportEmail || 'mission.karmayogi@gov.in'
     this.callText = `<a class='hint-text' target='_blank' href='https://bit.ly/44MJlo4'>Teams Call</a>&nbsp;`
     this.emailText = `<a class='hint-text' target='_blank' href='mailto:${email}'>${email}.</a>`
@@ -207,85 +119,62 @@ export class AppChatbotComponent implements OnInit, AfterViewChecked, OnChanges 
     }
   }
   ngOnChanges() {
-    if (this.rootOrgId && this.iGOTAIConfigLoaded) {
-      // console.log('this.configSvc.iGOTAIConfig--', this.configSvc.iGOTAIConfig)
-      this.currentFilter = 'information'
-      this.userInfo = this.configSvc && this.configSvc.userProfile
-      if (this.userInfo?.professionalDetails && this.userInfo?.professionalDetails?.length) {
-        this.userDesignation = this.userInfo?.professionalDetails[0]['designation']?.trim()
-      }
-
-
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.issuesTab && this.configSvc.iGOTAIConfig?.issuesTab?.all) {
-        this.enableIssuesTab = true
-        this.currentFilter = 'issue'
-      } else if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.issuesTab && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg?.length
-        && this.configSvc.iGOTAIConfig?.issuesTab?.forOrg?.includes(this.rootOrgId)
-      ) {
-        this.enableIssuesTab = true
-        this.currentFilter = 'issue'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.informationTab && this.configSvc.iGOTAIConfig?.informationTab?.all) {
-        this.enableInformationTab = true
-        this.currentFilter = 'information'
-      } else if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.informationTab && this.configSvc.iGOTAIConfig?.informationTab?.forOrg && this.configSvc.iGOTAIConfig?.informationTab?.forOrg?.length
-        && this.configSvc.iGOTAIConfig?.informationTab?.forOrg?.includes(this.rootOrgId)
-      ) {
-        this.enableInformationTab = true
-        this.currentFilter = 'information'
-      }
-
-      if (this.fromTopNavHelp && this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.supportAI && this.configSvc.iGOTAIConfig?.supportAI?.all) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-
-      } else if (this.fromTopNavHelp && this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.supportAI)) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.supportAI && this.configSvc.iGOTAIConfig?.supportAI?.all) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      } else if (this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.supportAI)) {
-        this.enableSupportAI = true
-        this.currentFilter = 'support-ai'
-      }
-
-      if (this.configSvc.iGOTAIConfig && this.configSvc.iGOTAIConfig?.iGOTAI && this.configSvc.iGOTAIConfig?.iGOTAI?.all) {
-        if (this.configSvc.iGOTAIConfig?.iGOTAI?.allDesignation) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-        else if (this.configSvc.iGOTAIConfig?.iGOTAI?.forDesignation?.includes(this.userDesignation)) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-      } else if (this.commonDataSvc.isEnabledForMinistryOrState(this.configSvc.iGOTAIConfig?.iGOTAI)) {
-        if (this.configSvc.iGOTAIConfig?.iGOTAI?.allDesignation) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-        else if (this.configSvc.iGOTAIConfig?.iGOTAI?.forDesignation?.includes(this.userDesignation)) {
-          this.enableIGOTAIFlag = true
-          this.currentFilter = 'sarthi'
-        }
-      }
-
-
-
-
-
-
-      if (this.enableSupportAI || this.enableIGOTAIFlag) {
-        this.faqChatBotDisable = true
-      } else {
-        this.faqChatBotDisable = false
-      }
-      this.getFooterClass()
+    if (this.rootOrgId) {
+      this.userInfo = this.configSvc?.userProfile
+      this.applyIGOTAIConfig()
     }
+  }
+
+  /**
+   * Enables the chatbot tabs and AI features configured in iGOTAIConfig for the user's
+   * org, ministry/state and designation. iGOTAIConfig may not be loaded yet, so every
+   * lookup is optional.
+   */
+  private applyIGOTAIConfig() {
+    const iGOTAIConfig = this.configSvc?.iGOTAIConfig
+    if (this.userInfo?.professionalDetails?.length) {
+      this.userDesignation = this.userInfo.professionalDetails[0]?.designation?.trim()
+    }
+    this.currentFilter = 'information'
+
+    if (this.isEnabledForRootOrg(iGOTAIConfig?.issuesTab)) {
+      this.enableIssuesTab = true
+      this.currentFilter = 'issue'
+    }
+
+    if (this.isEnabledForRootOrg(iGOTAIConfig?.informationTab)) {
+      this.enableInformationTab = true
+      this.currentFilter = 'information'
+    }
+
+    this.enableSupportAIIfConfigured()
+
+    const iGOTAI = iGOTAIConfig?.iGOTAI
+    if (this.isFeatureEnabled(iGOTAI)
+      && (iGOTAI?.allDesignation || iGOTAI?.forDesignation?.includes(this.userDesignation))) {
+      this.enableIGOTAIFlag = true
+      this.currentFilter = 'sarthi'
+    }
+
+    this.faqChatBotDisable = this.enableSupportAI || this.enableIGOTAIFlag
+    this.getFooterClass()
+  }
+
+  private enableSupportAIIfConfigured() {
+    if (this.isFeatureEnabled(this.configSvc?.iGOTAIConfig?.supportAI)) {
+      this.enableSupportAI = true
+      this.currentFilter = 'support-ai'
+    }
+  }
+
+  /** A feature is on when enabled for everyone or for the user's org/ministry/state. */
+  private isFeatureEnabled(featureConfig: any): boolean {
+    return !!featureConfig?.all || this.commonDataSvc.isEnabledForMinistryOrState(featureConfig)
+  }
+
+  /** A tab is on when enabled for everyone or its forOrg list holds the root org. */
+  private isEnabledForRootOrg(tabConfig: any): boolean {
+    return !!tabConfig?.all || !!tabConfig?.forOrg?.includes(this.rootOrgId)
   }
 
   greetings() {

@@ -33,7 +33,7 @@ export class ProviderFormResolverService {
       },
     }
     return this.formSvc.formReadData(requestData).pipe(
-      map((rData: any) => ({ data: rData, error: null })),
+      map((rData: any) => { return { data: rData, error: null } }),
       tap((resolveData: any) => {
         const finalData = resolveData && resolveData.data.result.form
         if (finalData.rootOrgId !== orgId) {
@@ -42,7 +42,10 @@ export class ProviderFormResolverService {
         }
         return of({ error: null, data: finalData })
       }),
-      catchError((error: any) => of({ error, data: null })),
+      catchError((error: any) => {
+        this.router.navigate([`/app/learn/browse-by/provider/${provider}/${orgId}/all-CBP`])
+        return of({ error, data: null })
+      }),
     )
   }
 }

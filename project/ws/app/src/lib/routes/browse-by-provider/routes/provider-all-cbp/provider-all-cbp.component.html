@@ -1,5 +1,5 @@
 <div class="provider_right_main_block flex flex-1 flex-col">
-    <p class="mat-title margin-top-s margin-bottom-m">{{provider}}</p>
+    <p class="mat-title provider_title">{{provider}}</p>
 
     <!--============= explore_popular_topic ===================-->
     <!-- <div class="explore_popular_topic flex flex-col">
@@ -25,11 +25,11 @@
             <form [formGroup]="searchForm" class="w-full flex flex-1 justify-between">
                 <div class="flex-1 search_box_inner">
                     <div class="flex flex-1 flex-column margin-fix search search_box_main">
-                        <mat-form-field appearance="outline" class="autocomplete-form search_form margin-right-s"
+                        <mat-form-field appearance="outline" class="autocomplete-form search_form"
                             color="primary">
-                            <mat-icon matPrefix class="flex items-center justify-center mr-2">search
+                            <mat-icon matPrefix class="flex items-center justify-center">search
                             </mat-icon>
-                            <input type="search" name="searchKey" #searchKey class="ml-2" i18-aria-label
+                            <input type="search" name="searchKey" #searchKey i18-aria-label
                                 aria-label="Search" formControlName="searchKey" i18n-placeholder="search"
                                 placeholder="{{'providerallcbp.search' | translate }}"  matInput />
                         </mat-form-field>
@@ -55,10 +55,10 @@
 
         <mat-sidenav-container>
             <mat-sidenav-content class="custom-sidecontent">
-                <p class="mat-title margin-bottom-xs">{{ 'providerallcbp.allCbps' | translate }}</p>
-                <p class="mat-body-2 ws-mat-black60-text">{{totalCount || 0}} {{ 'providerallcbp.fromProvider' | translate}}</p>
+                <p class="mat-title all_cbp_title">{{ 'providerallcbp.allCbps' | translate }}</p>
+                <p class="mat-body-2 ws-mat-black60-text all_cbp_count">{{totalCount || 0}} {{ 'providerallcbp.fromProvider' | translate}}</p>
 
-                <div class="">
+                <div class="cbp_list">
                     <ng-container *ngFor="let c of cbps">
                         <ws-widget-card-content [widgetData]="{
                             content: c,

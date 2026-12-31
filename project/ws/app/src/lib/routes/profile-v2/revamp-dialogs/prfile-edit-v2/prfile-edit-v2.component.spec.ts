@@ -3,7 +3,7 @@ jest.mock('@sunbird-cb/collection/src/lib/_common/confirm-dialog/confirm-dialog.
   ConfirmDialogComponent: jest.fn(),
 }))
 import { PrfileEditV2Component } from './prfile-edit-v2.component'
-import { FormBuilder } from '@angular/forms'
+import { FormBuilder, Validators } from '@angular/forms'
 import { of, throwError, Subject } from 'rxjs'
 import { HttpErrorResponse } from '@angular/common/http'
 import { readFileSync } from 'fs'
@@ -117,6 +117,72 @@ describe('PrfileEditV2Component (Jest, no TestBed)', () => {
     component.ngOnInit()
     expect(component.profileForm.get('group')).toBeTruthy()
     expect(component.profileForm.get('designation')).toBeTruthy()
+  })
+
+  describe('Primary Details with fields hidden by editConfig (editable: false)', () => {
+    const openPrimaryDetails = (editConfig: any, profileDetails: any = { group: '', designation: 'Clerk' }) => {
+      jest.useFakeTimers()
+      component.header = 'Primary Details'
+      component.editConfig = editConfig
+      component.profileDetails = profileDetails
+      component.ngOnInit()
+      jest.runAllTimers()
+      jest.useRealTimers()
+    }
+
+    it('keeps group required when it is shown', () => {
+      openPrimaryDetails(null)
+      expect(component.isHiddenByConfig('group.editable')).toBe(false)
+      expect(component.profileForm.get('group').hasError('required')).toBe(true)
+      expect(component.canSaveChanges).toBe(false)
+      expect(component.enableEditBtn).toBe(false)
+    })
+
+    it('drops group validation when group is hidden, so the button is enabled', () => {
+      openPrimaryDetails({ group: { editable: false } })
+      const groupControl = component.profileForm.get('group')
+      expect(component.isHiddenByConfig('group.editable')).toBe(true)
+      expect(groupControl.disabled).toBe(true)
+      expect(groupControl.validator).toBeNull()
+      expect(component.profileForm.valid).toBe(true)
+      expect(component.canSaveChanges).toBe(true)
+      expect(component.enableEditBtn).toBe(true)
+    })
+
+    it('does not send a hidden group back to the parent on submit', () => {
+      openPrimaryDetails({ group: { editable: false } }, { group: 'Group A', designation: 'Clerk' })
+      component.handleSubmit()
+      const result = mockDialogRef.close.mock.calls[0][0]
+      expect(result.designation).toBe('Clerk')
+      expect(result).not.toHaveProperty('group')
+    })
+
+    it('still requires designation when only group is hidden', () => {
+      openPrimaryDetails({ group: { editable: false } }, { group: '', designation: '' })
+      expect(component.profileForm.valid).toBe(false)
+      expect(component.enableEditBtn).toBe(false)
+    })
+
+    it('drops designation validation when designation is hidden', () => {
+      openPrimaryDetails({ designation: { editable: false } }, { group: 'Group A', designation: '' })
+      expect(component.profileForm.get('designation').disabled).toBe(true)
+      expect(component.profileForm.valid).toBe(true)
+      expect(component.enableEditBtn).toBe(true)
+    })
+
+    it('buildConfigurableControl applies the given validators only when the path is not false', () => {
+      component.editConfig = { pinCode: { editable: false }, nested: { field: { show: true } } }
+      const shown = component.buildConfigurableControl('nested.field.show', '', [Validators.required, Validators.maxLength(3)])
+      expect(shown).toEqual([{ value: '', disabled: false }, [Validators.required, expect.any(Function)]])
+      expect(component.buildConfigurableControl('pinCode.editable', '123', [Validators.required]))
+        .toEqual([{ value: '123', disabled: true }, []])
+      expect(component.buildConfigurableControl('missing.path', 'x')).toEqual([{ value: 'x', disabled: false }, []])
+    })
+
+    it('keeps the button disabled when both fields are hidden', () => {
+      openPrimaryDetails({ group: { editable: false }, designation: { editable: false } })
+      expect(component.enableEditBtn).toBe(false)
+    })
   })
 
   it('should initialize form for About Me header', () => {

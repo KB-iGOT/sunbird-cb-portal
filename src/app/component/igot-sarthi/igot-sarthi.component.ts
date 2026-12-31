@@ -107,6 +107,17 @@ export class IGotSarthiComponent implements OnInit, AfterViewInit, AfterViewChec
     private matSnackBarNew: MatSnackbarNew,
     private router: Router) { }
 
+  /**
+   * Origin of the portal the links should open in: https:// + environment.sitePath (a bare host such as
+   * "portal.experience.igotkarmayogi.gov.in"; any scheme or trailing slash is dropped). When sitePath is not
+   * set, this portal's own origin.
+   */
+  get portalHost(): string {
+    const sitePath = environment && environment.sitePath
+    const host = typeof sitePath === 'string' ? sitePath.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '') : ''
+    return host ? `https://${host}` : window.location.origin
+  }
+
   ngOnInit() {
     this.router.events.subscribe((event: any) => {
       if (event instanceof NavigationEnd) {
@@ -654,8 +665,8 @@ export class IGotSarthiComponent implements OnInit, AfterViewInit, AfterViewChec
             query: this.aiSearchResult.query,
             query_id: this.aiSearchResult.query_id,
             feedback: '',
-            resourceLink: item.mimeType === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/pdf/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${pageNumber}` :
-              (startTime <= 0 && endTime <= 0) ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${startTime}&et=${endTime}`
+            resourceLink: item.mimeType === 'application/pdf' ? `${this.portalHost}/app/amrit-gyaan-kosh/player/pdf/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${pageNumber}` :
+              (startTime <= 0 && endTime <= 0) ? `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.Identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${startTime}&et=${endTime}`
           }
 
           // arr.push(resultObj)
@@ -988,10 +999,10 @@ export class IGotSarthiComponent implements OnInit, AfterViewInit, AfterViewChec
     selBox.style.top = '0'
     selBox.style.opacity = '0'
     if (item?.contentType === 'Resource') {
-      selBox.value = item.mimeType === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` :
-        (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
+      selBox.value = item.mimeType === 'application/pdf' ? `${this.portalHost}/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` :
+        (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
     } else {
-      selBox.value = `https://portal.igotkarmayogi.gov.in/app/toc/${item?.identifier}/overview`
+      selBox.value = `${this.portalHost}/app/toc/${item?.identifier}/overview`
     }
 
     document.body.appendChild(selBox)
@@ -1007,8 +1018,8 @@ export class IGotSarthiComponent implements OnInit, AfterViewInit, AfterViewChec
   }
 
   redirectToResource(item: any) {
-    let path = (item.mimeType) === 'application/pdf' ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` :
-      (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `https://portal.igotkarmayogi.gov.in/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
+    let path = (item.mimeType) === 'application/pdf' ? `${this.portalHost}/app/amrit-gyaan-kosh/player/pdf/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&pn=${item.pageNumber}` :
+      (item?.contentStart <= 0 && item?.contentEnd <= 0) ? `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true` : `${this.portalHost}/app/amrit-gyaan-kosh/player/video/${item.identifier}?primaryCategory=Learning Resource&from=globalSearch&playerPreview=true&st=${item?.contentStart}&et=${item?.contentEnd}`
     window.open(path, '_blank')
   }
 
@@ -1028,7 +1039,7 @@ export class IGotSarthiComponent implements OnInit, AfterViewInit, AfterViewChec
       to: 'Telemetry',
     }
     this.eventSvc.dispatchChatbotEvent<WsEvents.IWsEventTelemetryInteract>(event)
-    let path = `https://portal.igotkarmayogi.gov.in/app/toc/${chat?.identifier}/overview`
+    let path = `${this.portalHost}/app/toc/${chat?.identifier}/overview`
     window.open(path, '_blank')
   }
 
