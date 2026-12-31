@@ -113,6 +113,25 @@ describe('OverviewComponent', () => {
     })
   })
 
+  describe('public consumption', () => {
+    const startPractice = (isPublic: boolean) => {
+      component.forPreview = true
+      component.forCreatorMode = false
+      component.primaryCategory = NsContent.EPrimaryCategory.PRACTICE_RESOURCE
+      component.quizData = { isPublic }
+      const emit = jest.spyOn(component.userSelection, 'emit')
+      component.overviewed('start')
+      return emit
+    }
+
+    it.each([true, false])('blocks a practice assessment when isPublic is %s', isPublic => {
+      const emit = startPractice(isPublic)
+      expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith('The content is not available to access.')
+      expect(emit).not.toHaveBeenCalled()
+      expect(component.loading).toBe(false)
+    })
+  })
+
   it('stops the Start spinner when the assessment fails to load, so Start can be pressed again', () => {
     component.loading = true
     component.sectionsStatus = 'error'

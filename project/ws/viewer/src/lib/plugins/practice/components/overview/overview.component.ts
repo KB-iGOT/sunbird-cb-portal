@@ -168,20 +168,17 @@ export class OverviewComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   overviewed(event: NSPractice.TUserSelectionType) {
-    if ((this.forPreview && !this.forCreatorMode) &&
-      this.primaryCategory === this.questionTYP.FINAL_ASSESSMENT) {
-      if (this.quizData && this.quizData.isPublic) {
-        this.loading = true
-        this.userSelection.emit(event)
-        this.viewerHeaderSideBarToggleService.visibilityStatus.next(false)
-      } else {
+    if (this.forPreview && !this.forCreatorMode) {
+      const blocked = this.primaryCategory === this.questionTYP.PRACTICE_RESOURCE ||
+        (this.primaryCategory === this.questionTYP.FINAL_ASSESSMENT && !(this.quizData && this.quizData.isPublic))
+      if (blocked) {
         this.snackbar.open('The content is not available to access.')
+        return
       }
-    } else {
-      this.loading = true
-      this.userSelection.emit(event)
-      this.viewerHeaderSideBarToggleService.visibilityStatus.next(false)
     }
+    this.loading = true
+    this.userSelection.emit(event)
+    this.viewerHeaderSideBarToggleService.visibilityStatus.next(false)
   }
 
   translateLabels(label: string, type: any) {
